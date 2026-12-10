@@ -1,13 +1,13 @@
-const VERSION = 'hk-20261211-v10';
+const VERSION = 'hk-20261211-v11';
 const FILES = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon-180.png',
   './icon-512.png',
-  './leaflet.css?v=10',
-  './leaflet.js?v=10',
-  './hk-nav.js?v=10'
+  './leaflet.css?v=11',
+  './leaflet.js?v=11',
+  './hk-nav.js?v=11'
 ];
 
 self.addEventListener('install', (e) => {

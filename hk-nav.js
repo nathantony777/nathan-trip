@@ -1074,7 +1074,7 @@
           onNavPositionUpdate(dk, nextPt.lat, nextPt.lng, nextPt.acc, userHeading);
         } else if (!st.nav.active) {
           drawGpsDot(dk);
-          syncUiControls(dk);
+          syncUiControls(dk, true);
         }
       });
     }, function() {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
@@ -1436,7 +1436,7 @@
     }, 350);
   }
 
-  function syncUiControls(dayKey) {
+  function syncUiControls(dayKey, skipScroll) {
     var st = states[dayKey];
     var fromSel = document.getElementById('nav-from-' + dayKey);
     var toSel = document.getElementById('nav-to-' + dayKey);
@@ -1456,8 +1456,11 @@
         var cid = chips[i].getAttribute('data-stop');
         var act = (st.mode === 'overview' && cid === 'overview') || (st.mode !== 'overview' && cid === st.toId);
         chips[i].classList.toggle('active', act);
-        if (act && chips[i].scrollIntoView) {
-          chips[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        if (!skipScroll && act) {
+          var targetLeft = Math.max(0, chips[i].offsetLeft - (strip.clientWidth - chips[i].offsetWidth) / 2);
+          if (Math.abs(strip.scrollLeft - targetLeft) > 6) {
+            strip.scrollLeft = targetLeft;
+          }
         }
       }
     }
@@ -1702,7 +1705,7 @@
 
   function buildStudioHtml(dayKey) {
     var stops = DAY_STOPS[dayKey];
-    var dayTitles = { d1: 'Day 1 实景导航 · v10', d2: 'Day 2 实景导航 · v10', d3: 'Day 3 实景导航 · v10' };
+    var dayTitles = { d1: 'Day 1 实景导航 · v11', d2: 'Day 2 实景导航 · v11', d3: 'Day 3 实景导航 · v11' };
 
     var chips = '<button class="leg-chip" type="button" data-stop="overview" onclick="HKNav.setOverview(\'' + dayKey + '\')">🗺️ 全天总览</button>';
     var optsFrom = '<option value="gps">📍 自动起点 / 点此定位</option>';
