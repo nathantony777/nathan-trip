@@ -12,6 +12,9 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
   <link rel="icon" type="image/png" href="./icon-180.png">
+  <link rel="preconnect" href="https://www.google.com">
+  <link rel="preconnect" href="https://maps.googleapis.com">
+  <link rel="preconnect" href="https://maps.gstatic.com">
   <title>香港吃喝购物行程攻略 · 12月11-13日</title>
   <style>
     :root {
@@ -2569,7 +2572,7 @@
   // ===== 10. 页内内置谷歌实景地图（分天 + 逐段步行/港铁切换） =====
   var MAP_ROUTES = {
     d1: {
-      title: 'Day 1 页内谷歌路线图（12.11 五）',
+      title: 'Day 1 谷歌实景图',
       overviewStops: [
         '倫敦大酒樓 旺角彌敦道612號',
         '香港旺角彌敦道607號新興大廈',
@@ -2598,7 +2601,7 @@
       ]
     },
     d2: {
-      title: 'Day 2 页内谷歌路线图（12.12 六）',
+      title: 'Day 2 谷歌实景图',
       overviewStops: [
         '港澳義順牛奶公司 佐敦庇利金街63號',
         'LANDMARK Central Hong Kong',
@@ -2622,7 +2625,7 @@
       ]
     },
     d3: {
-      title: 'Day 3 页内谷歌路线图（12.13 日）',
+      title: 'Day 3 谷歌实景图',
       overviewStops: [
         '金魚街 旺角通菜街北段',
         '合益泰小食 深水埗桂林街121號',
@@ -2650,13 +2653,13 @@
   };
 
   function buildEmbedOverview(stops) {
-    return 'https://maps.google.com/maps?saddr=' + encodeURIComponent(stops[0]) +
+    return 'https://www.google.com/maps?saddr=' + encodeURIComponent(stops[0]) +
       '&daddr=' + stops.slice(1).map(encodeURIComponent).join('+to:') +
       '&dirflg=w&hl=zh-CN&output=embed';
   }
 
   function buildEmbedLeg(from, to, mode) {
-    return 'https://maps.google.com/maps?saddr=' + encodeURIComponent(from) +
+    return 'https://www.google.com/maps?saddr=' + encodeURIComponent(from) +
       '&daddr=' + encodeURIComponent(to) +
       '&dirflg=' + encodeURIComponent(mode || 'w') +
       '&hl=zh-CN&output=embed';
@@ -2703,8 +2706,8 @@
         '<button class="leg-nav-btn" type="button" id="map-next-' + dayKey + '" onclick="stepMapLeg(\'' + dayKey + '\', 1)">下一段 ▶</button>' +
       '</div>' +
       '<div class="map-frame-wrap" id="map-wrap-' + dayKey + '">' +
-        '<div class="map-loading">正在加载页内谷歌实景地图...</div>' +
-        '<iframe class="map-iframe" id="map-iframe-' + dayKey + '" title="' + escapeHtml(cfg.title) + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>' +
+        '<div class="map-loading">正在加载谷歌实景地图（首次约需数秒）...</div>' +
+        '<iframe class="map-iframe" id="map-iframe-' + dayKey + '" title="' + escapeHtml(cfg.title) + '" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>' +
       '</div>';
   }
 
