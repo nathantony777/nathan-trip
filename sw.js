@@ -1,13 +1,13 @@
-const VERSION = 'hk-20261211-v9';
+const VERSION = 'hk-20261211-v10';
 const FILES = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon-180.png',
   './icon-512.png',
-  './leaflet.css',
-  './leaflet.js',
-  './hk-nav.js'
+  './leaflet.css?v=10',
+  './leaflet.js?v=10',
+  './hk-nav.js?v=10'
 ];
 
 self.addEventListener('install', (e) => {
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(
     caches.open(VERSION).then(async (c) => {
       try {
-        const net = await fetch(e.request);
+        const net = await fetch(new Request(e.request, { cache: 'no-cache' }));
         if (net && net.ok) {
           c.put(e.request, net.clone());
         }

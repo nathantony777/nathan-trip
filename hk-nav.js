@@ -1702,7 +1702,7 @@
 
   function buildStudioHtml(dayKey) {
     var stops = DAY_STOPS[dayKey];
-    var dayTitles = { d1: 'Day 1 实景导航', d2: 'Day 2 实景导航', d3: 'Day 3 实景导航' };
+    var dayTitles = { d1: 'Day 1 实景导航 · v10', d2: 'Day 2 实景导航 · v10', d3: 'Day 3 实景导航 · v10' };
 
     var chips = '<button class="leg-chip" type="button" data-stop="overview" onclick="HKNav.setOverview(\'' + dayKey + '\')">🗺️ 全天总览</button>';
     var optsFrom = '<option value="gps">📍 自动起点 / 点此定位</option>';

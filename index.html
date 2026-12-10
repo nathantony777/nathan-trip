@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" href="./icon-180.png">
   <link rel="preconnect" href="https://mt1.google.com">
   <link rel="preconnect" href="https://routing.openstreetmap.de">
-  <link rel="stylesheet" href="./leaflet.css">
+  <link rel="stylesheet" href="./leaflet.css?v=10">
   <title>香港吃喝购物行程攻略 · 12月11-13日</title>
   <style>
     :root {
@@ -2138,8 +2138,8 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="./leaflet.js"></script>
-<script src="./hk-nav.js"></script>
+<script src="./leaflet.js?v=10"></script>
+<script src="./hk-nav.js?v=10"></script>
 <script>
 (function() {
   // ===== 1. 安全 localStorage 封装（兼容 file:// 隐私限制） =====
@@ -3067,7 +3067,7 @@
           location.reload();
         }
       });
-      navigator.serviceWorker.register('./sw.js').then(function(reg) {
+      navigator.serviceWorker.register('./sw.js?v=10').then(function(reg) {
         if (reg && reg.update) reg.update();
       }).catch(function() {});
     });
