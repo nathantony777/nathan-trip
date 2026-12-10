@@ -1,394 +1,2354 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="出行">
-<meta name="theme-color" content="#F5F6F8">
-<meta name="theme-color" content="#0F1114" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<title>出行</title>
-<style>
-/* 视觉 0924 第五版：一套词汇（Nathan 看了第四版行程页说「整体美术风格割裂，重新做」——同一屏里黑药丸、灰药丸、蓝时间、绿徽章、红字、有卡的站点和没卡的路段拼在一起）。
-   词汇只有 10 个，见 设计/统一视觉语言_0924.md：页面标题 / 小标 / 卡片 / 提示 / 内嵌块 / 主按钮 / 浅灰按钮 / 文字按钮 / 分段控件 / 徽章。
-   颜色：动作墨黑，时间 / 轨道 / 底栏选中冰蓝，其余没有（红只剩 .danger 文字，暗红 70%；绿、金连变量一起删了）。
-   字号五档：30/800 · 17/700 · 15/400 · 13/400 · 12/500。输入框 16 是 iOS 的例外（小于 16 聚焦时会放大页面）。
-   ★ 变量名一个不改：map.js 的 SVG 靠 var(--blue)/var(--ink)/var(--card)/var(--pt) 取色。
-   ★ 光效（墙面光晕 / 噪点 / 卡片渐变边 / 主按钮流光 / hero 斜光 / 底栏柔光）和玻璃层全留；暗色兜底块同步改。
-   ★ fx.js 认 .card / .list-row / .leg 做入场、button / .btn / .list-row 做按压，这几个名字不动。 */
-:root {
-  --wall0: #F5F6F8; --wall1: #E9ECEF; --card: #FDFDFE; --glass: rgba(255,255,255,.62);
-  --ink: #111417; --ink2: rgba(17,20,23,.55); --ink3: rgba(17,20,23,.38);
-  --line: rgba(17,20,23,.12); --line2: rgba(17,20,23,.06);
-  --blue: #12B2E0; --blue2: #0A86AC; --blue-mist: rgba(18,178,224,.14);
-  --rail: rgba(18,178,224,.45);
-  --bad-ink: rgba(163,40,32,.72);
-  --tonal: #F1F2F4; --tonal2: #E7E9EC;
-  --mist: rgba(17,20,23,.045); --mist2: rgba(17,20,23,.07);
-  --e1: 0 1px 2px rgba(0,0,0,.06), 0 12px 32px rgba(0,0,0,.10);
-  --e2: 0 -1px 0 rgba(0,0,0,.04), 0 -24px 60px rgba(0,0,0,.18);
-  --glow: 0 0 12px rgba(18,178,224,.40);
-  --mono: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
-  --tab-h: 56px;
-  /* 玻璃（Telegram 那套动效留着）：底栏 / 弹层是白色 rgba 磨砂，高光是内侧 1px 白线，光泽是 hero 上流过的那道光。 */
-  --card-glass: rgba(253,253,254,.86); --wall-glass: rgba(248,249,251,.82);
-  --hl: rgba(255,255,255,.9); --hl2: rgba(255,255,255,.5); --sheen: rgba(255,255,255,.55);
-  --blue-glass: rgba(18,178,224,.22); --blue-edge: rgba(18,178,224,.28);
-  --toast-glass: rgba(17,20,23,.9);
-  /* 专有的几个：hero 渐变两端 + 外阴影、主按钮、底栏阴影、遮罩、地图底、站点圆点 */
-  --hero0: #FFFFFF; --hero1: #EEF1F4; --e3: 0 2px 4px rgba(0,0,0,.05), 0 20px 48px rgba(0,0,0,.16);
-  --primary-bg: #111417; --primary-ink: #FFFFFF; --primary-shadow: 0 6px 18px rgba(17,20,23,.28);
-  --e4: 0 -12px 32px rgba(0,0,0,.08);
-  --scrim: rgba(17,20,23,.35);
-  --map-bg: linear-gradient(180deg, rgba(17,20,23,.03), rgba(18,178,224,.08));
-  --pt: #111417; --pt-ink: #FFFFFF;
-  /* 光效 0924（Nathan：「弄点漂亮好看的动效和光效，质感要高级现代」；参考 Apple / Linear 那种克制的光，不要霓虹）。
-     墙：顶部一团冷光晕 + 底部一点暖光（都 ≤ 6%）+ 一层极细噪点去塑料感；
-     卡：边框是上浅下深的渐变（双层背景 padding-box / border-box 技法，不是实线）；
-     主按钮：顶部内高光 + 按下时一道 120° 白光带从左滑到右；
-     hero：一道斜向柔光 + 右上角一点冰蓝；玻璃面：外圈 1px 半透明白描边。
-     ★ 暗色下这些全部调暗（见下面 dark 块），不许出现白花花的高光块。 */
-  --wall-cool: rgba(18,178,224,.06); --wall-warm: rgba(255,171,26,.045); --grain: .03;
-  --edge0: rgba(255,255,255,.95); --edge1: rgba(17,20,23,.13);
-  --primary-hl: rgba(255,255,255,.16); --primary-sheen: rgba(255,255,255,.12);
-  --hero-light: rgba(255,255,255,.7); --hero-light2: rgba(255,255,255,.4); --hero-cool: rgba(18,178,224,.07);
-  --glass-edge: rgba(255,255,255,.72); --toast-edge: rgba(255,255,255,.12);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --wall0: #0F1114; --wall1: #15181C; --card: #1C2025; --glass: rgba(15,17,20,.72);
-    --ink: rgba(255,255,255,.92); --ink2: rgba(255,255,255,.60); --ink3: rgba(255,255,255,.40);
-    --line: rgba(255,255,255,.12); --line2: rgba(255,255,255,.08);
-    --blue: #2BC4EE; --blue2: #3FCBF0; --blue-mist: rgba(43,196,238,.16);
-    --rail: rgba(43,196,238,.5);
-    --bad-ink: rgba(255,128,118,.72);
-    --tonal: rgba(255,255,255,.07); --tonal2: rgba(255,255,255,.11);
-    --mist: rgba(255,255,255,.06); --mist2: rgba(255,255,255,.10);
-    --e1: 0 8px 24px rgba(0,0,0,.35);
-    --e2: 0 -1px 0 rgba(255,255,255,.06), 0 -24px 60px rgba(0,0,0,.55);
-    --glow: 0 0 12px rgba(43,196,238,.45);
-    --card-glass: rgba(28,32,37,.94); --wall-glass: rgba(15,17,20,.84);
-    --hl: rgba(255,255,255,.10); --hl2: rgba(255,255,255,.18); --sheen: rgba(255,255,255,.04);
-    --blue-glass: rgba(43,196,238,.20); --blue-edge: rgba(43,196,238,.30);
-    --toast-glass: rgba(40,44,50,.92);
-    --hero0: #252B33; --hero1: #171B20; --e3: 0 16px 40px rgba(0,0,0,.45);
-    --primary-bg: #FFFFFF; --primary-ink: #0F1114; --primary-shadow: 0 6px 18px rgba(0,0,0,.35);
-    --e4: 0 -12px 32px rgba(0,0,0,.35);
-    --scrim: rgba(0,0,0,.6);
-    --map-bg: linear-gradient(180deg, rgba(255,255,255,.03), rgba(43,196,238,.08));
-    --pt: #FFFFFF; --pt-ink: #0F1114;
-    /* 光效在暗色下全部压暗：光晕减半、噪点略降、边框用白 10%→白 3%、主按钮是白底所以光带改成黑 5%、hero 斜光只剩白 5%、玻璃描边白 10% */
-    --wall-cool: rgba(43,196,238,.05); --wall-warm: rgba(255,181,46,.03); --grain: .025;
-    --edge0: rgba(255,255,255,.11); --edge1: rgba(255,255,255,.03);
-    --primary-hl: rgba(255,255,255,.5); --primary-sheen: rgba(0,0,0,.05);
-    --hero-light: rgba(255,255,255,.05); --hero-light2: rgba(255,255,255,.025); --hero-cool: rgba(43,196,238,.08);
-    --glass-edge: rgba(255,255,255,.10); --toast-edge: rgba(255,255,255,.10);
-  }
-}
-[hidden] { display: none !important; }
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { background: var(--wall1); }
-body {
-  margin: 0; color: var(--ink); min-height: 100vh;
-  background: linear-gradient(180deg, var(--wall0) 0, var(--wall1) 420px) fixed;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif; font-size: 15px; line-height: 1.55;
-  padding: env(safe-area-inset-top) 0 calc(var(--tab-h) + env(safe-area-inset-bottom));
-  -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased;
-  isolation: isolate;
-}
-/* 墙面光效：::before 是顶部冷光晕 + 底部暖光（两层 radial，≤ 6%），::after 是噪点（SVG feTurbulence 平铺，opacity 3%）。
-   都是 fixed 满屏、不吃点击、z-index -1（body 上开了 isolation，所以只会落在墙之上、内容之下）。
-   ★ 不用 background-attachment: fixed —— iOS Safari 不认，会跟着内容滚。 */
-body::before, body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; }
-body::before {
-  background:
-    radial-gradient(120% 55% at 50% -10%, var(--wall-cool), transparent 70%),
-    radial-gradient(90% 40% at 50% 110%, var(--wall-warm), transparent 70%);
-}
-body::after {
-  opacity: var(--grain);
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>");
-  background-size: 180px 180px;
-}
-/* 宽屏（iPad / 桌面）：内容区、底栏、弹层都是 560 居中；手机上不变 */
-main { max-width: 560px; margin: 0 auto; padding: 8px 16px 36px; }
-/* ---- 字：五档 ---- */
-h1 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin: 14px 0 14px; line-height: 1.15; }
-h1 .tag { vertical-align: middle; }
-h2, .eyebrow, label.f, .sheet h3 { font-size: 12px; font-weight: 500; letter-spacing: .02em; color: var(--ink2); line-height: 1.4; }
-h2 { margin: 28px 0 8px; }
-.eyebrow { display: block; }
-h3 { font-size: 17px; font-weight: 700; margin: 0 0 4px; line-height: 1.3; letter-spacing: -.01em; }
-p { margin: 8px 0; }
-b, strong { font-weight: 600; }
-.muted { color: var(--ink2); }
-.faint { color: var(--ink3); }
-.small { font-size: 13px; line-height: 1.5; }
-.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-/* ---- 卡片：只有这一种。border 是透明的，颜色来自第二层背景（border-box 那层渐变 --edge0→--edge1：顶上接近白、底下黑 13%），
-   第一层背景 padding-box 铺卡色盖住中间。这样边框是「上亮下暗」的一圈，比实线细腻。★ 谁覆盖 .card 的 background，都要照这个两层写法（.hero）。 */
-.card { background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(180deg, var(--edge0), var(--edge1)) border-box; border-radius: 18px; padding: 18px; margin: 12px 0; border: 1px solid transparent; box-shadow: inset 0 1px 0 var(--hl), var(--e1); }
-.card.tight { padding: 4px 18px; }
-.card > h3:first-child, .card > .eyebrow:first-child { margin-top: 0; }
-/* ---- 内嵌块：卡里再分组用它（灰底、无影、无边）。三个数、设置里的「一天」、弹层里的「在哪」都是它。不许卡套卡。 ---- */
-.inset, .stat { background: var(--tonal); border-radius: 12px; padding: 12px 14px; }
-.inset { margin: 10px 0; }
-/* 提示（原来的金边 / 红边卡）：就是卡片，只是矮一点、字小一点——灰底在墙上看不见，会变成裸文字（0924 预览里试过） */
-.note { background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(180deg, var(--edge0), var(--edge1)) border-box; border: 1px solid transparent; border-radius: 14px; box-shadow: inset 0 1px 0 var(--hl), var(--e1); padding: 12px 16px; margin: 12px 0; font-size: 13px; line-height: 1.5; color: var(--ink2); }
-.note.err { color: var(--ink); font-size: 15px; font-weight: 600; }
-.note .row { margin-top: 8px; }
-.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.grow { flex: 1 1 auto; min-width: 0; }
-/* ---- 按钮：只有三种。默认 = 浅灰底墨字；.primary = 实心墨黑（每屏最多一个）；.quiet / .danger = 纯文字。.sm 小号（32 高、13 字）。 ---- */
-button, .btn {
-  font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0;
-  background: var(--tonal); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  text-decoration: none; cursor: pointer; box-shadow: none; white-space: nowrap;
-}
-button.primary, .btn.primary {
-  background: var(--primary-bg); color: var(--primary-ink); font-weight: 700;
-  box-shadow: inset 0 1px 0 var(--primary-hl), var(--primary-shadow);
-  position: relative; overflow: hidden; isolation: isolate;
-}
-/* 流光带：一条 120° 的白 12% 光带，默认停在按钮左外侧（translateX(-100%)），按下 / 悬停时 600ms 滑到右外侧；松手瞬间回到左外（不带过渡，看不见）。
-   滑动本身写在下面 prefers-reduced-motion: no-preference 那块里，系统开了「减少动态效果」它就一直停在左外。 */
-button.primary::after, .btn.primary::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
-  background: linear-gradient(120deg, transparent 35%, var(--primary-sheen) 50%, transparent 65%);
-  transform: translateX(-100%);
-}
-/* 直接放在墙上的浅灰按钮（不在卡片里：「加一个地方」「＋ 新的一趟」「看已处理的」那种）：灰底和墙同色会看不见，改成白底 + 发丝线 + 一层薄影。卡片里的照旧灰底。 */
-#view > .row > button:not(.primary):not(.quiet):not(.danger), #view > .stale > .row > button:not(.primary):not(.quiet):not(.danger), #view > button:not(.primary):not(.quiet):not(.danger),
-.inset button:not(.primary):not(.quiet):not(.danger) { background: var(--card); box-shadow: inset 0 0 0 1px var(--line2), 0 1px 2px rgba(0,0,0,.05); }
-/* 灰底内嵌块里的输入框也一样：灰上灰看不见，用白底 */
-.inset input, .inset select, .inset textarea { background: var(--card); }
-button.quiet, button.danger { background: transparent; color: var(--ink2); padding: 0 10px; }
-button.danger { color: var(--bad-ink); }
-button:disabled { opacity: .4; box-shadow: none; }
-.big { width: 100%; min-height: 48px; }
-button.sm, .btn.sm { min-height: 32px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
-button.quiet.sm, button.danger.sm { padding: 0 8px; }
-a { color: var(--blue2); }
-/* ---- 分段控件：一个圆角矩形，灰底，段与段之间 1px 发丝线；选中段白底带一圈线。.lg 大号 = 日期条。
-   里面每一段都是 button（fx.js 的按压照旧），段里不认 .quiet / .danger / .primary 的样子——一眼是一个控件不是四颗糖。 ---- */
-.seg { display: inline-flex; align-items: stretch; background: var(--tonal); border-radius: 10px; padding: 0; overflow: hidden; }
-.seg > button, .seg > .btn { min-height: 32px; padding: 0 11px; font-size: 13px; font-weight: 600; border-radius: 0; background: transparent; color: var(--ink); box-shadow: none; flex: 0 0 auto; border-left: 1px solid var(--line); }
-.seg > button:first-child, .seg > .btn:first-child { border-left: 0; }
-.seg > button[aria-pressed=true] { background: var(--card); box-shadow: inset 0 0 0 1px var(--line), 0 1px 2px rgba(0,0,0,.06); border-radius: 8px; margin: 2px; border-left: 0; }
-.seg > button[aria-pressed=true] + button { border-left: 0; }
-.seg.lg { border-radius: 12px; }
-.seg.lg > button { min-height: 38px; font-size: 14px; padding: 0 14px; }
-.seg.lg > button[aria-pressed=true] { border-radius: 10px; }
-.seg.lg > button.quiet { color: var(--ink2); }
-/* 日期条：分段控件的大号版，横向可滚；不在 main 的内边距里（贴边滚） */
-.chips { display: flex; overflow-x: auto; margin: 0 0 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; max-width: 100%; width: fit-content; }
-.chips::-webkit-scrollbar { display: none; }
-/* ---- 徽章：只有灰、蓝两种（原 ok 归蓝，warn / bad 归灰）---- */
-.tag { display: inline-flex; align-items: center; font-size: 12px; font-weight: 500; letter-spacing: .02em; line-height: 1.3; padding: 2px 7px; border-radius: 6px; background: var(--tonal2); color: var(--ink2); margin-right: 4px; white-space: nowrap; vertical-align: 1px; }
-.tag.ok, .tag.blue { background: var(--blue-mist); color: var(--blue2); }
-/* 轨道旁的时间：12/500 冰蓝，等宽数字。整套界面里蓝色的字只有它和底栏选中项。 */
-.time { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 500; font-size: 12px; letter-spacing: .02em; color: var(--blue2); }
-/* 要留意的一句（估的 / 等开门 / 未核实）：灰点 + 13 字 */
-.flag { color: var(--ink2); font-size: 13px; line-height: 1.5; padding-left: 12px; position: relative; display: block; }
-.flag::before { content: ""; position: absolute; left: 0; top: .6em; width: 5px; height: 5px; border-radius: 999px; background: var(--ink3); }
-/* ---- 行程页的时间轴：整天一根 2px 冰蓝竖轨（页面 x≈28），出发 / 每站 / 回到 在轨上各一个圆点，时间是轨旁的小字，站点卡和路段都挂在轨右侧。 ---- */
-.tl { position: relative; padding-left: 30px; margin: 8px 0 0; }
-.tl::before { content: ""; position: absolute; left: 11px; top: 12px; bottom: 12px; width: 2px; border-radius: 1px; background: var(--rail); }
-.tl-dot { position: absolute; left: -24px; top: 7px; width: 10px; height: 10px; border-radius: 999px; background: var(--card); border: 2px solid var(--blue); box-sizing: border-box; }
-.tl-dot.end { background: var(--blue); }
-.tl-pt, .tl-stop { position: relative; }
-.tl-pt { display: flex; gap: 8px; align-items: center; min-height: 24px; padding: 0; line-height: 24px; }
-.tl-pt b { font-size: 15px; font-weight: 600; }
-.tl-stop .tl-head { display: flex; align-items: center; min-height: 24px; line-height: 24px; }
-.tl-stop .card.stop { margin: 4px 0 0; }
-.leg { padding: 10px 0; color: var(--ink2); font-size: 13px; line-height: 1.5; }
-.leg .row { margin-top: 6px; gap: 4px; }
-.leg-opt { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
-.leg-opt .grow { min-width: 0; }
-.leg-opt.best { color: var(--ink); }
-.leg-opt .muted { font-size: 12px; }
-.part + .part { border-top: 1px solid var(--line2); margin-top: 14px; padding-top: 14px; }
-.part .meta { color: var(--ink2); font-size: 13px; line-height: 1.5; }
-.part .acts-row { margin-top: 10px; gap: 4px; }
-/* 一样东西一行：名字 + 备注在左，右边是一组分段控件；窄屏放不下就整组换到下一行靠右 */
-.item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 0; border-top: 1px solid var(--line2); }
-.item > .grow { min-width: 40%; }
-.item .acts { margin-left: auto; flex-shrink: 0; }
-.item:first-of-type { border-top: 0; }
-.item .name { font-weight: 600; }
-/* 概要卡 / 清单行 */
-.summary .title { font-size: 17px; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; }
-.list-row { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line2); }
-.list-row:first-child { border-top: 0; }
-.list-row .grow { cursor: pointer; }
-.list-row b { font-weight: 600; }
-/* 一行右边的按钮组：手机上窄，按钮字不许竖排（0924 收藏箱样张里「加到这趟」竖成了四行） */
-.list-row .acts { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; align-items: stretch; }
-.list-row .acts button, .list-row > button { min-height: 32px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
-.list-row .idx { font: 500 12px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--blue2); background: var(--blue-mist); width: 26px; height: 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-label.f { display: block; margin: 14px 0 6px; }
-input, select, textarea {
-  font: inherit; font-size: 16px; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 12px;
-  border: 1px solid var(--line2); background: var(--tonal); color: var(--ink); box-shadow: none; -webkit-appearance: none; appearance: none;
-}
-input:focus, select:focus, textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-mist); }
-textarea { min-height: 140px; line-height: 1.55; }
-select[multiple] { min-height: 120px; }
-input[type=checkbox] { width: 22px; min-height: 22px; height: 22px; -webkit-appearance: checkbox; appearance: checkbox; }
-/* ---- 底栏：白色磨砂玻璃 + 上边缘 1px 半透明白描边 + 内侧高光线 + 外侧黑 6% 发丝线；选中页签冰蓝，小圆点带一圈 12px 柔光，药丸只包住文字（span），不拉伸。宽屏 560 居中。 ---- */
-nav.tabs {
-  position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--tab-h) + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto;
-  padding-bottom: env(safe-area-inset-bottom); display: flex; background: var(--wall-glass); border-top: 1px solid var(--glass-edge); z-index: 10;
-  box-shadow: 0 -1px 0 var(--line2), inset 0 1px 0 var(--hl2), var(--e4);
-  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
-}
-nav.tabs button { flex: 1; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--ink3); font-size: 12px; font-weight: 500; letter-spacing: .02em; min-height: var(--tab-h); flex-direction: column; gap: 4px; padding: 0; }
-nav.tabs button span { display: inline-block; padding: 2px 10px; border-radius: 999px; line-height: 1.4; }
-nav.tabs button::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--line); transition: background .18s, box-shadow .18s; }
-nav.tabs button[aria-current=page] { color: var(--blue2); font-weight: 600; }
-nav.tabs button[aria-current=page] span { background: var(--blue-mist); box-shadow: inset 0 1px 0 var(--hl); }
-nav.tabs button[aria-current=page]::before { background: var(--blue); box-shadow: var(--glow); }
-nav.tabs button:active { transform: none; }
-@media (min-width: 600px) {
-  nav.tabs { border-radius: 18px 18px 0 0; border-left: 1px solid var(--glass-edge); border-right: 1px solid var(--glass-edge); }
-}
-/* ---- 弹层：磨砂玻璃，宽屏 560 居中 ---- */
-.sheet-bg { position: fixed; inset: 0; background: var(--scrim); z-index: 20; }
-.sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; max-height: 92vh; overflow: auto; background: var(--wall-glass); z-index: 21; max-width: 560px; margin: 0 auto;
-  border-radius: 24px 24px 0 0; padding: 12px 16px calc(24px + env(safe-area-inset-bottom)); box-shadow: inset 0 1px 0 var(--hl), var(--e2);
-  border: 1px solid var(--glass-edge); border-bottom: 0;
-  -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px);
-}
-/* 关闭中：closeSheet() 先加 .closing、200ms 后才清 DOM；期间不许再点到里面 */
-#sheet-root.closing { pointer-events: none; }
-.sheet::before { content: ""; display: block; width: 36px; height: 4px; border-radius: 999px; background: var(--line); margin: 0 auto 12px; }
-.sheet .inner { max-width: 560px; margin: 0 auto; }
-.sheet h2 { margin: 4px 0 8px; color: var(--ink); font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
-.sheet h3 { margin: 20px 0 6px; }
-.sheet .card { margin: 8px 0; }
-.toast {
-  position: fixed; left: 16px; right: 16px; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 12px); z-index: 30;
-  max-width: 528px; margin: 0 auto; background: var(--toast-glass); color: #F2F4F6; border-radius: 16px; padding: 10px 10px 10px 16px;
-  display: flex; align-items: center; gap: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 12px 32px rgba(0,0,0,.5); font-size: 13px; border: 1px solid var(--toast-edge);
-  -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px);
-}
-.toast a { color: #fff; text-decoration: underline; margin-left: 6px; }
-.toast button { background: rgba(255,255,255,.12); color: #fff; min-height: 32px; font-size: 13px; border-radius: 10px; box-shadow: none; }
-.stale { opacity: .45; }
-.busy { position: fixed; top: calc(env(safe-area-inset-top) + 10px); right: 12px; z-index: 15; }
-/* 动效：全部只在系统没开「减少动态效果」时生效。曲线 .32,.72,0,1 是 iOS 弹层那种快出慢停；按钮松手用过冲曲线回弹。 */
-@media (prefers-reduced-motion: no-preference) {
-  button, .btn { transition: opacity .12s, transform .18s cubic-bezier(.34,1.56,.64,1), box-shadow .18s, background-color .12s; }
-  /* 按压缩放交给 fx.js（Web Animations，带 40ms 触摸延迟 + 回弹）；这里不再写 :active 的 transform，两套叠着会跳 */
-  button.primary:active::after, .btn.primary:active::after { transform: translateX(100%); transition: transform .6s ease; }
-  @media (hover: hover) { button.primary:hover::after, .btn.primary:hover::after { transform: translateX(100%); transition: transform .6s ease; } }
-  nav.tabs button:active { transform: none; }
-  nav.tabs button[aria-current=page] span { animation: pill-in .25s cubic-bezier(.32,.72,0,1); }
-  @keyframes pill-in { from { opacity: 0; transform: scale(.85); } }
-  .sheet { animation: sheet-up .32s cubic-bezier(.32,.72,0,1); }
-  .sheet-bg { animation: fade-in .25s ease-out; }
-  #sheet-root.closing .sheet { animation: sheet-down .2s cubic-bezier(.4,0,1,1) forwards; }
-  #sheet-root.closing .sheet-bg { animation: fade-out .2s ease-in forwards; }
-  #sheet-root.dragged.closing .sheet, #sheet-root.dragged.closing .sheet-bg { animation: none; }   /* 手指拖着关的：位置已经在手指那儿，别再从顶上重放一遍 */
-  @keyframes sheet-up { from { transform: translateY(100%); } }
-  @keyframes sheet-down { to { transform: translateY(100%); } }
-  @keyframes fade-in { from { opacity: 0; } }
-  @keyframes fade-out { to { opacity: 0; } }
-  .toast { animation: toast-in .32s cubic-bezier(.32,.72,0,1); }
-  .toast.leaving { animation: toast-out .2s ease-in forwards; }
-  @keyframes toast-in { from { opacity: 0; transform: translateY(16px); } }
-  @keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
-  /* 换页：render() 只在页签变了才重加 .in（同页重画不加，不然每次重排都闪一下） */
-  #view.in { animation: view-in .28s cubic-bezier(.32,.72,0,1); }
-  @keyframes view-in { from { opacity: 0; transform: translateY(6px); } }
-  /* hero 上一道很淡的光缓慢流过，10 秒一圈（暗底上只有白 4%，不然像划了一道） */
-  .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-    background: linear-gradient(115deg, rgba(255,255,255,0) 40%, var(--sheen) 50%, rgba(255,255,255,0) 60%); background-size: 250% 100%;
-    animation: sheen 10s linear infinite; }
-  @keyframes sheen { from { background-position: 120% 0; } to { background-position: -130% 0; } }
-}
-.progress { height: 6px; background: var(--tonal2); border-radius: 999px; overflow: hidden; margin: 8px 0; }
-.progress > div { height: 100%; background: var(--blue); transition: width .2s; }
-.day-card label.f { margin-top: 8px; }
-.row > input.grow, .row > select.grow { width: auto; flex: 1 1 9em; }
-.row > input.de-dur { width: 6em; }
-/* 首页：当前这趟的大卡 + 三个数。大卡是从上到下很淡的冷灰渐变 + 顶部 1px 白高光 + 深一点的外阴影，海报那种「浮起来」 */
-.hero { padding: 18px; position: relative; overflow: hidden; isolation: isolate; background: linear-gradient(180deg, var(--hero0), var(--hero1)) padding-box, linear-gradient(180deg, var(--edge0), var(--edge1)) border-box; box-shadow: inset 0 1px 0 var(--hl), var(--e3); }
-/* hero 的斜向柔光：左上一道白光斜着扫下来、右下再亮一点、右上角一点冰蓝（7%）。静态的，不动；z-index -1 让它压在文字下面，不吃对比度。
-   动的那道流光是 .hero::after，在动效块里。 */
-.hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1; border-radius: inherit;
-  background:
-    radial-gradient(70% 60% at 100% 0%, var(--hero-cool), transparent 70%),
-    linear-gradient(120deg, var(--hero-light) 0%, transparent 42%, transparent 60%, var(--hero-light2) 100%); }
-.hero .title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; margin: 4px 0 2px; }
-.hero .sub { color: var(--ink2); font-size: 13px; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 12px; }
-.stat { padding: 12px 12px 10px; }
-.stat .v { font: 800 30px/1.1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--ink); }
-.stat .v small { font: inherit; font-size: 12px; font-weight: 500; letter-spacing: .02em; color: var(--ink2); margin-left: 2px; }
-.stat .k { font-size: 12px; font-weight: 500; letter-spacing: .02em; color: var(--ink2); margin-top: 4px; }
-.next { border-top: 1px solid var(--line2); padding-top: 12px; margin-top: 2px; }
-.kv { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 13px; line-height: 1.5; }
-.kv + .kv { border-top: 1px solid var(--line2); }
-.kv .k { color: var(--ink2); flex-shrink: 0; white-space: nowrap; }
-.kv .v { text-align: right; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-/* 说话页那三行：标签一行、例句一行左对齐（右对齐的例句会折成「三／天」这种断法） */
-.kv.stack { display: block; }
-.kv.stack .k { display: block; font-size: 12px; margin-bottom: 2px; }
-.kv.stack .v { display: block; text-align: left; font-size: 15px; color: var(--ink); }
-.mini { margin: 10px 0 0; padding: 0; list-style: none; }
-.mini li { display: flex; gap: 10px; align-items: baseline; padding: 5px 0; font-size: 13px; }
-.mini li .num { color: var(--blue2); font-weight: 500; font-size: 12px; letter-spacing: .02em; min-width: 3.2em; }
-.mini li .n { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mini li .c { color: var(--ink3); font-size: 12px; flex-shrink: 0; }
-/* 回顾：轨迹地图（SVG 自己画的，不联网）。线一条条画出来、点一个个亮起来——回顾的氛围就靠这两下。
-   底图线是 currentColor（墨色）压到 14%，路线一律冰蓝（第 2 / 3 / 4 天用深浅区分，不上别的颜色），站点是墨色圆点（暗色下反过来）。 */
-.map { margin: 12px -4px 0; border-radius: 14px; background: var(--map-bg); padding: 6px; cursor: pointer; }
-.map-card .map { margin: -4px 0 8px; }
-.trail { display: block; width: 100%; height: auto; color: var(--ink); }
-.trail .base { opacity: .14; }
-.trail .route { stroke: var(--blue); }
-.trail .route.d1 { stroke: var(--blue2); } .trail .route.d2 { stroke: var(--blue); opacity: .55; } .trail .route.d3 { stroke: var(--ink); opacity: .35; }
-.trail .pt.port { fill: var(--ink); }
-.trail .pt.stop { fill: var(--pt); stroke: var(--blue); stroke-width: 2; }
-.trail .pt.stop.got { fill: var(--blue); }
-.trail .idx { font: 700 9.5px var(--mono); fill: var(--pt-ink); pointer-events: none; }
-.trail .pt.stop.got + .idx { fill: #fff; }
-.trail.mini .pt.stop { stroke-width: 1.5; }
-@media (prefers-reduced-motion: no-preference) {
-  .trail:not(.mini) .route[pathLength] { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 2.2s cubic-bezier(.4,0,.2,1) forwards; }
-  .trail:not(.mini) .pt, .trail:not(.mini) .idx { opacity: 0; animation: pop .45s ease-out forwards; }
-  @keyframes draw { to { stroke-dashoffset: 0; } }
-  @keyframes pop { from { opacity: 0; transform: scale(.4); transform-origin: center; transform-box: fill-box; } to { opacity: 1; transform: scale(1); transform-origin: center; transform-box: fill-box; } }
-}
-.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; font-weight: 500; letter-spacing: .02em; color: var(--ink2); }
-.legend span { display: inline-flex; align-items: center; gap: 6px; }
-.legend .sw { width: 10px; height: 10px; border-radius: 999px; display: inline-block; border: 2px solid var(--blue); background: var(--pt); box-sizing: border-box; }
-.legend .sw.port { border: 0; background: var(--ink); border-radius: 2px; transform: rotate(45deg); width: 8px; height: 8px; }
-.legend .sw.got { background: var(--blue); }
-.legend .sw.base { border: 0; height: 2px; width: 14px; border-radius: 0; background: var(--ink); opacity: .25; }
-.cover { width: 44px; height: 44px; border-radius: 10px; background: var(--blue-mist); flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-.cover .trail { width: 44px; height: 44px; }
-.cover-empty { width: 8px; height: 8px; border-radius: 999px; background: var(--line); }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="香港3天攻略">
+  <meta name="theme-color" content="#1E1B18">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="icon" type="image/png" href="./icon-180.png">
+  <title>香港吃喝购物行程攻略 · 12月11-13日</title>
+  <style>
+    :root {
+      --bg: #F5F4F0;
+      --card: #FFFFFF;
+      --card-soft: #FAF9F6;
+      --text: #18181B;
+      --text-2: #52525B;
+      --text-3: #71717A;
+      --border: rgba(20, 20, 25, 0.08);
+      --border-strong: rgba(20, 20, 25, 0.14);
+      --accent: #C4272D;
+      --accent-soft: #FEF2F2;
+      --gmap: #1A73E8;
+      --gmap-soft: #EFF6FF;
+      --amap: #008575;
+      --amap-soft: #ECFDF5;
+      --gold: #B45309;
+      --gold-soft: #FFFBEB;
+      --green: #15803D;
+      --green-soft: #F0FDF4;
+      --shadow: 0 2px 10px rgba(24, 24, 27, 0.05);
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "MiSans", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -webkit-text-size-adjust: 100%;
+      touch-action: manipulation;
+    }
+
+    button, a, input {
+      touch-action: manipulation;
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      padding-bottom: calc(40px + env(safe-area-inset-bottom));
+    }
+
+    /* 顶部 Header */
+    .hero {
+      background: linear-gradient(145deg, #1E1B18 0%, #31171A 65%, #4A191D 100%);
+      color: #FFFFFF;
+      padding: calc(18px + env(safe-area-inset-top)) 16px 14px;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .hero-wap-btn {
+      flex-shrink: 0;
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .hero-wap-btn:active {
+      transform: scale(0.97);
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      line-height: 1.3;
+    }
+
+    .hero-sub {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 12px;
+      color: #FFFFFF;
+      white-space: nowrap;
+    }
+
+    /* 常驻急救双卡片 */
+    .quick-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 10px 12px 6px;
+      background: var(--bg);
+    }
+
+    .quick-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 52px;
+      padding: 8px 10px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    .quick-btn:active {
+      transform: scale(0.985);
+    }
+
+    .quick-ico {
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .quick-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .quick-title {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .quick-desc {
+      display: block;
+      font-size: 11px;
+      color: var(--text-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 吸顶 Tab 栏 */
+    .tabs-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(245, 244, 240, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab-btn {
+      flex: 0 0 auto;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(196, 39, 45, 0.25);
+    }
+
+    /* 内容容器 */
+    .view {
+      display: none;
+      padding: 12px;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* 卡片与排版 */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-hd {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .sec-title {
+      margin: 0 0 10px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+
+    .b-must { background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(180, 83, 9, 0.2); }
+    .b-xmas { background: var(--green-soft); color: var(--green); border: 1px solid rgba(21, 128, 61, 0.2); }
+    .b-shop { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(196, 39, 45, 0.2); }
+    .b-move { background: var(--gmap-soft); color: var(--gmap); border: 1px solid rgba(26, 115, 232, 0.2); }
+    .b-time { background: #18181B; color: #FFFFFF; font-size: 11.5px; }
+
+    /* 提醒与警告框 */
+    .alert {
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .alert-warn {
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      color: #78350F;
+    }
+
+    .alert-red {
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #7F1D1D;
+    }
+
+    .alert-green {
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+      color: #14532D;
+    }
+
+    /* 每日总览路线按钮 */
+    .route-banner {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%);
+      border: 1px solid rgba(26, 115, 232, 0.25);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .route-banner-txt {
+      font-size: 13px;
+      color: var(--text-2);
+      line-height: 1.5;
+    }
+
+    .route-banner-txt strong {
+      display: block;
+      color: var(--text);
+      font-size: 14.5px;
+      margin-bottom: 3px;
+    }
+
+    .route-banner-note {
+      font-size: 11.5px;
+      color: var(--text-3);
+      margin-top: 4px;
+    }
+
+    .route-sub-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-gmap-sub {
+      background: #FFFFFF;
+      color: var(--gmap);
+      border-color: rgba(26, 115, 232, 0.35);
+      min-height: 36px;
+      font-size: 12px;
+      padding: 0 8px;
+    }
+
+    /* 站点卡片 */
+    .stop-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      transition: opacity 0.2s;
+    }
+
+    .stop-card.is-done {
+      opacity: 0.72;
+      background: var(--card-soft);
+    }
+
+    .stop-card.is-done .stop-name {
+      text-decoration: line-through;
+      color: var(--text-3);
+    }
+
+    .stop-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .stop-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      color: var(--text-2);
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: var(--bg);
+      user-select: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .check-label input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--green);
+      margin: 0;
+    }
+
+    .stop-name {
+      margin: 0 0 6px;
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .transit-box {
+      background: #F4F7FC;
+      border-left: 3px solid var(--gmap);
+      padding: 8px 10px;
+      border-radius: 0 8px 8px 0;
+      font-size: 12.8px;
+      line-height: 1.55;
+      color: #1E3A5F;
+      margin-bottom: 9px;
+    }
+
+    .transit-line {
+      margin-top: 4px;
+    }
+
+    .transit-line:first-child {
+      margin-top: 0;
+    }
+
+    .info-row {
+      font-size: 13px;
+      color: var(--text-2);
+      margin-bottom: 5px;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+
+    .info-lbl {
+      flex-shrink: 0;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .stop-tips {
+      margin-top: 8px;
+      padding: 9px 11px;
+      background: var(--card-soft);
+      border-radius: 10px;
+      border: 1px dashed var(--border-strong);
+      font-size: 13px;
+      color: var(--text-2);
+    }
+
+    .stop-tips ul {
+      margin: 4px 0 0;
+      padding-left: 18px;
+    }
+
+    .stop-tips li {
+      margin-bottom: 3px;
+    }
+
+    /* 按钮组 */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 11px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 42px;
+      padding: 0 12px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-gmap {
+      background: var(--gmap);
+      color: #FFFFFF;
+      flex: 1 1 auto;
+    }
+
+    .btn-amap {
+      background: var(--amap);
+      color: #FFFFFF;
+      flex: 1 1 auto;
+    }
+
+    .btn-taxi {
+      background: #18181B;
+      color: #FDE047;
+    }
+
+    .btn-copy {
+      background: var(--bg);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-outline {
+      background: #FFFFFF;
+      color: var(--accent);
+      border-color: rgba(196, 39, 45, 0.35);
+    }
+
+    /* 勾选列表（出发前清单 & 购物清单） */
+    .todo-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .todo-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .todo-item input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .todo-body {
+      flex: 1;
+      min-width: 0;
+      font-size: 13.5px;
+    }
+
+    .todo-body.done-text {
+      text-decoration: line-through;
+      color: var(--text-3);
+    }
+
+    /* 7大必打卡速查网格 */
+    .target-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .target-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+    }
+
+    .target-item .btn {
+      flex: 0 0 auto;
+    }
+
+    .target-info strong {
+      display: block;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .target-info span {
+      font-size: 12px;
+      color: var(--text-2);
+    }
+
+    /* 表格 */
+    .price-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin: 8px 0;
+    }
+
+    .price-table th, .price-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .price-table th {
+      color: var(--text-3);
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .price-table td:first-child,
+    .price-table td:last-child {
+      white-space: nowrap;
+    }
+
+    /* 购物账本表单 */
+    .shop-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .shop-row:last-child {
+      border-bottom: none;
+    }
+
+    .shop-input-price {
+      width: 92px;
+      height: 38px;
+      padding: 0 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      font-size: 16px;
+      font-family: inherit;
+      text-align: right;
+    }
+
+    .shop-add-form {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .shop-add-form input {
+      flex: 1;
+      height: 40px;
+      padding: 0 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      font-size: 16px;
+      font-family: inherit;
+    }
+
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-3);
+      font-size: 16px;
+      padding: 4px 6px;
+      cursor: pointer;
+    }
+
+    /* 汇率计算器 */
+    .fx-box {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .fx-field label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-3);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .fx-field input {
+      width: 100%;
+      height: 46px;
+      padding: 0 12px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--text);
+      background: #FFFFFF;
+    }
+
+    .fx-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .fx-chip {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    /* 弹窗 Modal */
+    .modal-mask {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 15, 20, 0.65);
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-mask.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 500px;
+      max-height: 88vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #FFFFFF;
+      border-radius: 20px;
+      padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-hd {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .modal-hd h3 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      font-size: 16px;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .field-grp {
+      margin-bottom: 10px;
+    }
+
+    .field-grp label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-bottom: 4px;
+    }
+
+    .field-grp input {
+      width: 100%;
+      height: 42px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      font-size: 16px;
+      font-family: inherit;
+    }
+
+    /* 的士司机全屏黑底黄字卡 */
+    .taxi-mask {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: #09090B;
+      color: #FFFFFF;
+      padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .taxi-mask.open {
+      display: flex;
+    }
+
+    .taxi-hint {
+      font-size: 14px;
+      color: #A1A1AA;
+      letter-spacing: 1px;
+    }
+
+    .taxi-zh {
+      font-size: 34px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: #FDE047;
+      margin: 14px 0 12px;
+      word-break: break-all;
+    }
+
+    .taxi-sub {
+      font-size: 18px;
+      color: #E4E4E7;
+      line-height: 1.5;
+    }
+
+    .taxi-close {
+      width: 100%;
+      height: 52px;
+      border-radius: 14px;
+      border: none;
+      background: #27272A;
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(24, 24, 27, 0.92);
+      color: #FFFFFF;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .day-summary-card {
+      border-left: 4px solid var(--accent);
+      cursor: pointer;
+    }
+
+    .muted {
+      color: var(--text-3);
+      font-size: 12.5px;
+    }
+  </style>
 </head>
 <body>
-<div class="busy tag" id="busy" hidden>正在排…</div>
-<main id="view"><p class="muted">正在打开…</p></main>
-<nav class="tabs" id="tabs">
-  <button data-tab="home"><span>出行</span></button>
-  <button data-tab="trip" aria-current="page"><span>行程</span></button>
-  <button data-tab="places"><span>地方</span></button>
-  <button data-tab="speech"><span>说话</span></button>
-  <button data-tab="settings"><span>设置</span></button>
-</nav>
-<div id="sheet-root"></div>
-<div id="toast-root"></div>
-<script type="module" src="app.js"></script>
+<div class="app">
+
+  <!-- 顶部 Header -->
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>🇭🇰 香港吃喝扫货 3天2晚</h1>
+        <p class="hero-sub">2026.12.11(五) – 12.13(日) · 广州自驾 ⇄ 深圳湾口岸 ⇄ 旺角</p>
+      </div>
+      <button class="hero-wap-btn" type="button" onclick="openWapModal()">📲 手机保存</button>
+    </div>
+    <div class="pill-row">
+      <span class="hero-pill">🌤️ 16–24℃ 多云偶雨·带伞</span>
+      <span class="hero-pill">💱 1 HKD ≈ <span id="hdrRate">0.852</span> RMB</span>
+      <span class="hero-pill">✅ 行程打卡 <span id="doneCount">0</span>/<span id="totalCount">0</span></span>
+    </div>
+  </header>
+
+  <!-- 常驻置顶急救按钮 -->
+  <section class="quick-bar" aria-label="快捷工具">
+    <button class="quick-btn" type="button" onclick="openHotelModal()">
+      <span class="quick-ico">🏨</span>
+      <span class="quick-meta">
+        <span class="quick-title">回酒店 · 星星旅馆</span>
+        <span class="quick-desc" id="quickHotelSub">旺角E1 · 密码/导航/大字</span>
+      </span>
+    </button>
+    <button class="quick-btn" type="button" onclick="openCarModal()">
+      <span class="quick-ico">🚗</span>
+      <span class="quick-meta">
+        <span class="quick-title">停车 · 人才公园2期</span>
+        <span class="quick-desc" id="quickCarSub">71号车位附近 · 返程导航</span>
+      </span>
+    </button>
+  </section>
+
+  <!-- 吸顶 6 Tab -->
+  <nav class="tabs-wrap" aria-label="行程页面导航">
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview', this)">总览</button>
+      <button class="tab-btn" data-tab="d1" onclick="switchTab('d1', this)">D1 12.11(五)</button>
+      <button class="tab-btn" data-tab="d2" onclick="switchTab('d2', this)">D2 12.12(六)</button>
+      <button class="tab-btn" data-tab="d3" onclick="switchTab('d3', this)">D3 12.13(日)</button>
+      <button class="tab-btn" data-tab="shop" onclick="switchTab('shop', this)">购物&amp;拍照</button>
+      <button class="tab-btn" data-tab="tips" onclick="switchTab('tips', this)">汇率&amp;贴士</button>
+    </div>
+  </nav>
+
+  <!-- ================= TAB 1: 总览 ================= -->
+  <main id="tab-overview" class="view active">
+    <div class="card">
+      <h2 class="sec-title">🔥 今日出发前急件清单（12.11 必做）</h2>
+      <div id="preChecklist"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">📍 你的核心吃喝扫货直达卡</h2>
+      <div class="target-grid">
+        <div class="target-item">
+          <div class="target-info">
+            <strong>🥐 嘉多娜饼屋（油麻地）</strong>
+            <span>D1 16:10 · 碧街54号 · 布甸包约16:00/16:30出炉</span>
+          </div>
+          <a class="btn btn-gmap" style="min-height:36px;padding:0 10px;font-size:12px;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E5%98%89%E5%A4%9A%E5%A8%9C%E9%A4%85%E5%B1%8B%20%E9%A6%99%E6%B8%AF%E6%B2%B9%E9%BA%BB%E5%9C%B0%E7%A2%A7%E8%A1%9754%E8%99%9F&travelmode=walking">导航</a>
+        </div>
+        <div class="target-item">
+          <div class="target-info">
+            <strong>📱 iPhone 18 Pro Max（老婆）</strong>
+            <span>D1 16:55 Apple 广东道 · 兜底：D2 IFC / 希慎</span>
+          </div>
+          <a class="btn btn-gmap" style="min-height:36px;padding:0 10px;font-size:12px;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Apple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui&travelmode=transit">导航</a>
+        </div>
+        <div class="target-item">
+          <div class="target-info">
+            <strong>🧴 马吉拉·慵懒周末（你）</strong>
+            <span>D1 17:30 海港城 L2 2409 / D2 IFC 2楼2081可刻字</span>
+          </div>
+          <a class="btn btn-gmap" style="min-height:36px;padding:0 10px;font-size:12px;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Maison%20Margiela%20Harbour%20City%20Gateway%20Arcade%20Tsim%20Sha%20Tsui&travelmode=walking">导航</a>
+        </div>
+        <div class="target-item">
+          <div class="target-info">
+            <strong>👜 低价正品大牌包（TWIST / ISA / BRAND OFF）</strong>
+            <span>D1 广东道TWIST·中港城ISA·iSQUARE / D2 铜锣湾启超道旗舰</span>
+          </div>
+          <a class="btn btn-gmap" style="min-height:36px;padding:0 10px;font-size:12px;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=TWIST%20The%20Sun%20Arcade%2028%20Canton%20Road%20Tsim%20Sha%20Tsui&travelmode=walking">导航</a>
+        </div>
+        <div class="target-item">
+          <div class="target-info">
+            <strong>💊 平价正货药妆（龙丰最大旗舰 / 金英 / 龙城）</strong>
+            <span>旺角家乐坊龙丰距酒店2分钟(开到23点) + 尖沙咀金英/龙城</span>
+          </div>
+          <a class="btn btn-gmap" style="min-height:36px;padding:0 10px;font-size:12px;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E9%BE%8D%E8%B1%90%20%E6%97%BA%E8%A7%92%E7%99%BB%E6%89%93%E5%A3%AB%E8%A1%9756%E8%99%9F%E5%AE%B6%E6%A8%82%E5%9D%8A&travelmode=walking">导航</a>
+        </div>
+        <div class="target-item">
+          <div class="target-info">
+            <strong>🍲 鸡煲皇（港理/红磡）</strong>
+            <span>D1 20:30 · 芜湖街123号 · 甜麻辣+皮蛋+芋头+出前一丁</span>
+          </div>
+          <a class="btn btn-gmap" style="min-height:36px;padding:0 10px;font-size:12px;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E9%9B%9E%E7%85%B2%E7%9A%87%20%E9%A6%99%E6%B8%AF%E7%B4%85%E7%A3%A1%E8%95%AA%E6%B9%96%E8%A1%97123%E8%99%9F&travelmode=transit">导航</a>
+        </div>
+        <div class="target-item">
+          <div class="target-info">
+            <strong>🍛 Kin Kao 食饭（湾仔）</strong>
+            <span>D2 13:30 · 大王东街3号 · 打抛饭+船面+芒果糯米饭(现金)</span>
+          </div>
+          <a class="btn btn-gmap" style="min-height:36px;padding:0 10px;font-size:12px;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Kin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai&travelmode=transit">导航</a>
+        </div>
+        <div class="target-item">
+          <div class="target-info">
+            <strong>📷 情迷相机 &amp; 福华相机（深水埗）</strong>
+            <span>D3 11:10–12:45 · 鸭寮街235A &amp; 福华街74号 · 淘复古CCD</span>
+          </div>
+          <a class="btn btn-gmap" style="min-height:36px;padding:0 10px;font-size:12px;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E6%83%85%E8%BF%B7%E7%9B%B8%E6%A9%9F%20%E6%B7%B1%E6%B0%B4%E5%9F%97%E9%B4%A8%E5%AF%AE%E8%A1%97235A%E8%99%9F&travelmode=transit">导航</a>
+        </div>
+        <div class="target-item">
+          <div class="target-info">
+            <strong>🏷️ 东荟城名店仓（东涌）</strong>
+            <span>D3 13:30 · 始祖鸟/Burberry/Polo/Nike · 地库存箱直回深圳湾</span>
+          </div>
+          <a class="btn btn-gmap" style="min-height:36px;padding:0 10px;font-size:12px;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E6%9D%B1%E8%96%88%E5%9F%8E%E5%90%8D%E5%BA%97%E5%80%89%20%E6%9D%B1%E6%B6%8C%E9%81%94%E6%9D%B1%E8%B7%AF20%E8%99%9F&travelmode=transit">导航</a>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="sec-title" style="margin-top:16px;">🗺️ 3日路线节奏总览（点击切入当天）</h2>
+    <div class="card day-summary-card" onclick="jumpToTab('d1')">
+      <div class="card-hd">
+        <strong>Day 1 · 12月11日(五) 纯正老港味 + 免排美食 + 折扣大牌</strong>
+        <span class="badge b-shop">高性价比</span>
+      </div>
+      <div class="muted">10:00 广州出发 → 人才公园停71号(免预约) → <b>步行过马路过深圳湾</b> → 环岛中港通到旺角 → 14:00 <b>伦敦大酒楼/好旺角面家</b>(免排午饭) → 15:00 入住 → <b>信和中心+星际城市</b> → <b>嘉多娜</b> → 尖沙咀（<b>Apple 18 Pro Max + 马吉拉 + TWIST/ISA折扣大牌包 + 海港城顶楼日落</b>）→ <b>BRAND OFF中古包 + 金英/龙城</b> → 天星小轮 → <b>鸡煲皇</b>(先订位免排) → 回旺角<b>家乐坊龙丰</b>拎上楼！</div>
+    </div>
+    <div class="card day-summary-card" onclick="jumpToTab('d2')">
+      <div class="card-hd">
+        <strong>Day 2 · 12月12日(六) 港岛古迹+中古旗舰+玩具街+工展会</strong>
+        <span class="badge b-xmas">12.12开幕日</span>
+      </div>
+      <div class="muted"><b>义顺牛奶公司</b>免排早餐 → 中环 <b>置地/IFC + 大馆百年古迹(12米圣诞树) + 石板街 + 嘉咸街涂鸦墙</b> → 湾仔 <b>Kin Kao 食饭</b>(13:30错峰/Kin Kao 2免排) + <b>太原街玩具街</b> → 叮叮车二层去铜锣湾（<b>BRAND OFF启超道旗舰 / ISA信和 / 龙丰东角店</b>）→ 19:00 <b>第60届工展会免票</b> → 21:00后免排吃<b>华姐清汤腩</b>。</div>
+    </div>
+    <div class="card day-summary-card" onclick="jumpToTab('d3')">
+      <div class="card-hd">
+        <strong>Day 3 · 12月13日(日) 深水埗淘机 → 东荟城扫货直返</strong>
+        <span class="badge b-must">不走回头路</span>
+      </div>
+      <div class="muted">退房(顺瞄<b>金鱼街</b>) → 深水埗米其林扫街（合益泰<b>排外带5分钟</b>/公和/新香园）→ <b>情迷相机 + 福华相机</b> → 港铁直奔 <b>东荟城名店仓</b>（B2/B3存箱·精准冲始祖鸟/Burberry/Polo/Nike）→ <b>17:45 东荟城直通巴 / E33+B3X 直回深圳湾</b> → <b>步行过马路取车</b>回广州。</div>
+    </div>
+  </main>
+
+  <!-- ================= TAB 2: D1 ================= -->
+  <main id="tab-d1" class="view">
+    <div class="route-banner">
+      <div class="route-banner-txt">
+        <strong>🗺️ Day 1 Google Maps 一键排好整天 9 站（按顺序！）</strong>
+        ① 伦敦大酒楼午饭 → ② 星星旅馆 → ③ 信和中心 → ④ 嘉多娜 → ⑤ Apple广东道 → ⑥ TWIST大牌包 → ⑦ 金英药妆 → ⑧ 天星码头 → ⑨ 红磡鸡煲皇
+        <div class="route-banner-note">点蓝色主按钮直接唤起 iPhone / 小米 Google Maps App 按顺序排好全天站点（如遇手机系统只加载前 5 站，点下方上半程/下半程）；单站坐港铁或巴士点每张卡片里的「Google导航」查实时公交。</div>
+      </div>
+      <a class="btn btn-gmap" style="width:100%;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E5%80%AB%E6%95%A6%E5%A4%A7%E9%85%92%E6%A8%93%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93612%E8%99%9F&destination=%E9%9B%9E%E7%85%B2%E7%9A%87%20%E7%B4%85%E7%A3%A1%E8%95%AA%E6%B9%96%E8%A1%97123%E8%99%9F&waypoints=%E9%A6%99%E6%B8%AF%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93607%E8%99%9F%E6%96%B0%E8%88%88%E5%A4%A7%E5%BB%88%7C%E4%BF%A1%E5%92%8C%E4%B8%AD%E5%BF%83%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93582%E8%99%9F%7C%E5%98%89%E5%A4%9A%E5%A8%9C%E9%A4%85%E5%B1%8B%20%E6%B2%B9%E9%BA%BB%E5%9C%B0%E7%A2%A7%E8%A1%9754%E8%99%9F%7CApple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui%7CTWIST%20The%20Sun%20Arcade%2028%20Canton%20Road%20Tsim%20Sha%20Tsui%7C%E9%87%91%E8%8B%B1%E5%8C%96%E5%A6%9D%E8%97%A5%E6%88%BF%20%E5%B0%96%E6%B2%99%E5%92%80%E5%8E%9A%E7%A6%8F%E8%A1%9713%E8%99%9F%7C%E5%B0%96%E6%B2%99%E5%92%80%E5%A4%A9%E6%98%9F%E7%A2%BC%E9%A0%AD&travelmode=walking">🗺️ Google地图一键排好 Day 1 全部9站</a>
+      <div class="route-sub-row">
+        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E5%80%AB%E6%95%A6%E5%A4%A7%E9%85%92%E6%A8%93%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93612%E8%99%9F&destination=Apple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui&waypoints=%E9%A6%99%E6%B8%AF%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93607%E8%99%9F%E6%96%B0%E8%88%88%E5%A4%A7%E5%BB%88%7C%E4%BF%A1%E5%92%8C%E4%B8%AD%E5%BF%83%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93582%E8%99%9F%7C%E5%98%89%E5%A4%9A%E5%A8%9C%E9%A4%85%E5%B1%8B%20%E6%B2%B9%E9%BA%BB%E5%9C%B0%E7%A2%A7%E8%A1%9754%E8%99%9F&travelmode=walking">①→⑤ 上半程(午饭→Apple)</a>
+        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=Apple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui&destination=%E9%9B%9E%E7%85%B2%E7%9A%87%20%E7%B4%85%E7%A3%A1%E8%95%AA%E6%B9%96%E8%A1%97123%E8%99%9F&waypoints=TWIST%20The%20Sun%20Arcade%2028%20Canton%20Road%20Tsim%20Sha%20Tsui%7C%E9%87%91%E8%8B%B1%E5%8C%96%E5%A6%9D%E8%97%A5%E6%88%BF%20%E5%B0%96%E6%B2%99%E5%92%80%E5%8E%9A%E7%A6%8F%E8%A1%9713%E8%99%9F%7C%E5%B0%96%E6%B2%99%E5%92%80%E5%A4%A9%E6%98%9F%E7%A2%BC%E9%A0%AD&travelmode=walking">⑤→⑨ 下半程(Apple→鸡煲皇)</a>
+      </div>
+    </div>
+    <div id="list-d1"></div>
+  </main>
+
+  <!-- ================= TAB 3: D2 ================= -->
+  <main id="tab-d2" class="view">
+    <div class="route-banner">
+      <div class="route-banner-txt">
+        <strong>🗺️ Day 2 Google Maps 一键排好整天 8 站（按顺序！）</strong>
+        ① 义顺牛奶早餐 → ② 中环置地/IFC → ③ 大馆古迹 → ④ 湾仔Kin Kao → ⑤ 铜锣湾SOGO → ⑥ BRAND OFF旗舰 → ⑦ 维园工展会 → ⑧ 华姐清汤腩
+        <div class="route-banner-note">点蓝色主按钮直接唤起 iPhone / 小米 Google Maps App 按顺序排好全天站点（如遇手机系统只加载前 5 站，点下方上半程/下半程）；单站坐港铁或叮叮车点卡片里的「Google导航」。</div>
+      </div>
+      <a class="btn btn-gmap" style="width:100%;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E6%B8%AF%E6%BE%B3%E7%BE%A9%E9%A0%86%E7%89%9B%E5%A5%B6%E5%85%AC%E5%8F%B8%20%E4%BD%90%E6%95%A6%E5%BA%87%E5%88%A9%E9%87%91%E8%A1%9763%E8%99%9F&destination=%E8%8F%AF%E5%A7%90%E6%B8%85%E6%B9%AF%E8%85%A9%20%E5%A4%A9%E5%90%8E%E9%9B%BB%E6%B0%A3%E9%81%9313%E8%99%9F&waypoints=LANDMARK%20Central%20Hong%20Kong%7C%E5%A4%A7%E9%A4%A8%20Tai%20Kwun%2010%20Hollywood%20Road%20Central%7CKin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai%7CSOGO%20Causeway%20Bay%20555%20Hennessy%20Road%7CBRAND%20OFF%208%20Kai%20Chiu%20Road%20Causeway%20Bay%7C%E7%B6%AD%E5%A4%9A%E5%88%A9%E4%BA%9E%E5%85%AC%E5%9C%92%20%E9%8A%85%E9%91%BC%E7%81%A3%E8%88%88%E7%99%BC%E8%A1%971%E8%99%9F&travelmode=walking">🗺️ Google地图一键排好 Day 2 全部8站</a>
+      <div class="route-sub-row">
+        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E6%B8%AF%E6%BE%B3%E7%BE%A9%E9%A0%86%E7%89%9B%E5%A5%B6%E5%85%AC%E5%8F%B8%20%E4%BD%90%E6%95%A6%E5%BA%87%E5%88%A9%E9%87%91%E8%A1%9763%E8%99%9F&destination=Kin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai&waypoints=LANDMARK%20Central%20Hong%20Kong%7C%E5%A4%A7%E9%A4%A8%20Tai%20Kwun%2010%20Hollywood%20Road%20Central&travelmode=walking">①→④ 上半程(早餐→湾仔)</a>
+        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=Kin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai&destination=%E8%8F%AF%E5%A7%90%E6%B8%85%E6%B9%AF%E8%85%A9%20%E5%A4%A9%E5%90%8E%E9%9B%BB%E6%B0%A3%E9%81%9313%E8%99%9F&waypoints=SOGO%20Causeway%20Bay%20555%20Hennessy%20Road%7CBRAND%20OFF%208%20Kai%20Chiu%20Road%20Causeway%20Bay%7C%E7%B6%AD%E5%A4%9A%E5%88%A9%E4%BA%9E%E5%85%AC%E5%9C%92%20%E9%8A%85%E9%91%BC%E7%81%A3%E8%88%88%E7%99%BC%E8%A1%971%E8%99%9F&travelmode=walking">④→⑧ 下半程(湾仔→华姐)</a>
+      </div>
+    </div>
+    <div id="list-d2"></div>
+  </main>
+
+  <!-- ================= TAB 4: D3 ================= -->
+  <main id="tab-d3" class="view">
+    <div class="route-banner">
+      <div class="route-banner-txt">
+        <strong>🗺️ Day 3 Google Maps 一键排好整天 5 站（按顺序！）</strong>
+        ① 旺角金鱼街 → ② 合益泰(深水埗) → ③ 情迷相机 → ④ 福华相机 → ⑤ 东荟城名店仓(直回深圳湾)
+        <div class="route-banner-note">共 5 站直接走 Google Maps 跨端多点标准链接，iPhone / 小米一键全收不截断；跨区坐港铁/大巴点每张卡片里的「Google导航」看实时换乘。</div>
+      </div>
+      <a class="btn btn-gmap" style="width:100%;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E9%87%91%E9%AD%9A%E8%A1%97%20%E6%97%BA%E8%A7%92%E9%80%9A%E8%8F%9C%E8%A1%97%E5%8C%97%E6%AE%B5&destination=%E6%9D%B1%E8%96%88%E5%9F%8E%E5%90%8D%E5%BA%97%E5%80%89%20%E6%9D%B1%E6%B6%8C%E9%81%94%E6%9D%B1%E8%B7%AF20%E8%99%9F&waypoints=%E5%90%88%E7%9B%8A%E6%B3%B0%E5%B0%8F%E9%A3%9F%20%E6%B7%B1%E6%B0%B4%E5%9F%97%E6%A1%82%E6%9E%97%E8%A1%97121%E8%99%9F%7C%E6%83%85%E8%BF%B7%E7%9B%B8%E6%A9%9F%20%E6%B7%B1%E6%B0%B4%E5%9F%97%E9%B4%A8%E5%AF%AE%E8%A1%97235A%E8%99%9F%7C%E7%A6%8F%E8%8F%AF%E7%9B%B8%E6%A9%9F%20%E6%B7%B1%E6%B0%B4%E5%9F%97%E7%A6%8F%E8%8F%AF%E8%A1%9774%E8%99%9F&travelmode=walking">🗺️ Google地图一键排好 Day 3 全部5站</a>
+    </div>
+    <div id="list-d3"></div>
+  </main>
+
+  <!-- ================= TAB 5: 购物&必吃 ================= -->
+  <main id="tab-shop" class="view">
+    <div class="card">
+      <h2 class="sec-title">📱 iPhone 18 Pro Max 港版作战卡</h2>
+      <div class="alert alert-red" style="margin-bottom:10px;">
+        <strong>⚠️ 买前必和老婆确认：</strong><br>
+        1. 港版（如 A3717）是 <b>1张实体 nano-SIM + 1张 eSIM（或双 eSIM）</b>，<b>不是双实体卡槽</b>！<br>
+        2. 香港 Apple Store <b>不支持 14 天无理由退货</b>，拆封离店非质量问题不退换。<br>
+        3. 官网（apple.com/hk）每天早上约 08:00 放自提现货；到店提货须带<b>港澳通行证</b>原件。
+      </div>
+      <table class="price-table">
+        <thead>
+          <tr><th>容量</th><th>香港官价 (HKD)</th><th>折合人民币 (约)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>256GB</b></td><td>HK$11,499</td><td class="cny-calc" data-hkd="11499">¥9,797</td></tr>
+          <tr><td><b>512GB</b></td><td>HK$13,299</td><td class="cny-calc" data-hkd="13299">¥11,331</td></tr>
+          <tr><td><b>1TB</b></td><td>HK$16,799</td><td class="cny-calc" data-hkd="16799">¥14,313</td></tr>
+          <tr><td><b>2TB</b></td><td>HK$21,999</td><td class="cny-calc" data-hkd="21999">¥18,743</td></tr>
+        </tbody>
+      </table>
+      <p class="muted" style="margin:6px 0 8px;">支付最稳：全币种 Visa/Mastercard 或银联卡线下刷；过关建议拆盒自用携带。</p>
+      <div class="btn-row">
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Apple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui&travelmode=transit">尖沙咀广东道 (21:00关)</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Apple%20ifc%20mall%20Central%20Hong%20Kong&travelmode=transit">中环IFC (21:00关)</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Apple%20Causeway%20Bay%20Hysan%20Place&travelmode=transit">铜锣湾希慎 (五六23:00关)</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">🧴 Maison Margiela 慵懒周末专柜导航</h2>
+      <div class="alert alert-warn" style="margin-bottom:10px;">
+        <strong>💰 价格参考（Lazy Sunday Morning 淡香水）：</strong><br>
+        • <b>专柜参考价</b>：30ml 约 <b>HK$550–600</b> / 100ml 约 <b>HK$1,300</b>（<span class="cny-calc" data-hkd="1300">¥1,108</span>）<br>
+        • <b>想要极致折扣</b>：Sasa 莎莎等渠道 100ml 活动价曾低至 HK$899–1,000，可顺路比价；专柜胜在体验全、有圣诞小样，<b>中环 IFC 店买 100ml 还支持定制个性化标签</b>！
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Maison%20Margiela%20Harbour%20City%20Gateway%20Arcade%20Tsim%20Sha%20Tsui&travelmode=walking">海港城 L2 2409 / G208</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Maison%20Margiela%20K11%20MUSEA%20Tsim%20Sha%20Tsui&travelmode=walking">K11 MUSEA B121</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Maison%20Margiela%20ifc%20mall%20Central%20Hong%20Kong&travelmode=transit">中环IFC 2081(可刻字)</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Lane%20Crawford%20Times%20Square%20Causeway%20Bay&travelmode=transit">时代广场连卡佛</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">🏷️ 东荟城名店仓 2026 精准扫货指南（告别空手而归）</h2>
+      <div class="alert alert-green" style="margin-bottom:10px;">
+        <strong>🎯 上次没买到东西？按这个顺序逛 4 小时直接扫齐（D3 13:30–17:30）：</strong><br>
+        • <b>第1步先存箱：</b>B2 / B3 层或 G/F 缆车站旁有自助寄存柜（08:00–23:00，大型柜首 6 小时 HK$40，支持微信/支付宝/八达通）。<br>
+        • <b>第2步先冲 L2 宝藏层（断码最快）：</b><b>L2 202 始祖鸟 Arc'teryx</b>（冲锋衣/抓绒/背包）→ <b>L2 261–262 Burberry</b>（风衣/经典围巾/包）→ <b>L2 227 Polo Ralph Lauren</b>（全场最火性价比最高，常需排队）→ 同层 <b>Bally / Coach / MK / Kate Spade / I.T Outlet / Maje / Sandro</b>。<br>
+        • <b>第3步下 G/F &amp; L1 运动清仓：</b><b>G/F G02 Nike Factory Outlet</b>（直奔鞋墙+两件折上折）→ Salomon / New Balance / Adidas / Columbia。<br>
+        • <b>2026 圣诞加码：</b>微信搜「CLUB CG」注册会员，12.1–12.27 满额换 <b>Venchi 圣诞巧克力礼盒 + 礼券</b>；周末广场有限定 <b>Bunny Churros 奶酱脆条</b>。<br>
+        • <b>避坑：</b>场内<b>没有</b>雅诗兰黛单品牌 Outlet，美妆护肤请在 Day 1 龙城大药房或 Day 2 SOGO 买齐！
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E6%9D%B1%E8%96%88%E5%9F%8E%E5%90%8D%E5%BA%97%E5%80%89%20%E6%9D%B1%E6%B6%8C%E9%81%94%E6%9D%B1%E8%B7%AF20%E8%99%9F&travelmode=transit">东荟城名店仓导航 (东涌站C口)</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">👜 低价正品大牌包包作战卡（保真不踩坑）</h2>
+      <div class="alert alert-warn" style="margin-bottom:10px;">
+        <strong>① 全新正品大牌集合折扣店（3–7折 + 圣诞满件再折）：</strong><br>
+        • <b>TWIST</b>：主打 YSL / BV / Prada / Balenciaga / Gucci / Celine / Burberry 等过季及圣诞特惠包。<br>
+        　📍 尖沙咀广东道28号 <b>新太阳广场 B02-03</b>（12:00–22:00，Apple广东道走2分钟）｜弥敦道118号 <b>美丽华广场1期 106&amp;207</b><br>
+        • <b>ISA 义莎</b>：香港数十年老牌行货名品折扣店，Gucci / Prada / Fendi / Burberry 等价优可开发票。<br>
+        　📍 尖沙咀广东道33号 <b>中港城低层地下 ISA Outlet</b>（10:00–20:00）｜汉口中心旗舰店（10:00–22:30）｜铜锣湾 <b>信和广场</b>（10:00–23:00）<br>
+        • <b>东荟城名店仓（Day 3）</b>：Burberry L2 261-262 / Bally / Coach / MK / Kate Spade 官方直营 Outlet。<br><br>
+        <strong>② 日系上市严检二手 / 95–99新中古大牌包（价差最香）：</strong><br>
+        • <b>BRAND OFF（日本上市连锁·AACD严检保真）</b>：买 95–99 新成色 LV / Chanel / Hermès / Dior 比专柜省几千上万！<br>
+        　📍 <b>铜锣湾启超道8号地铺旗舰店</b>（希慎Apple斜对面1分钟，11:00–22:00，全港货最全！）｜尖沙咀 <b>iSQUARE 地下 G1A</b> &amp; <b>The ONE GA01-02</b>（11:00–21:00）。<br><br>
+        <strong>③ 隐藏彩蛋（时间极宽裕才考虑）：</strong><br>
+        • <b>鸭脷洲新海怡广场</b>（25F 连卡佛仓 1–3折 / 21F JOYCE仓，海怡半岛站C口走15分，10:00–19:00）：偏远且断码极严重，买热门包还是优先上面 3 类！
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=TWIST%20The%20Sun%20Arcade%2028%20Canton%20Road%20Tsim%20Sha%20Tsui&travelmode=walking">TWIST 新太阳广场</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=ISA%20China%20Hong%20Kong%20City%2033%20Canton%20Road&travelmode=walking">ISA 中港城Outlet</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=BRAND%20OFF%208%20Kai%20Chiu%20Road%20Causeway%20Bay&travelmode=transit">BRAND OFF 铜锣湾旗舰</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=BRAND%20OFF%20iSQUARE%2063%20Nathan%20Road%20Tsim%20Sha%20Tsui&travelmode=walking">BRAND OFF 尖沙咀iSQUARE</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">💊 物美价廉药妆 Top 3 &amp; 防坑红线</h2>
+      <div class="alert alert-red" style="margin-bottom:10px;">
+        <strong>🥇 首选：龙丰集团（Lung Fung）— 30年正规大连锁（薄利多销）：</strong><br>
+        比万宁/屈臣氏明显便宜，配有注册药剂师，护肤/面膜/日韩药妆/港药/保健品一站全搞定，<b>支持微信/支付宝/刷卡</b>！<br>
+        • <b>旺角家乐坊全港最大旗舰店</b>（登打士街56号地下A铺，10:00–23:00）——<b>离星星旅馆只走 2 分钟，买重东西直接拎上楼！</b><br>
+        • 尖沙咀加拿分道20号（09:30–23:30）/ 广东道86-98号文利大厦 / 铜锣湾东角商场 G01（10:00–23:30）。<br><br>
+        <strong>🥈 尖沙咀神店：金英化妆药房 Godwell（50年正货老字号）：</strong><br>
+        • <b>厚福街13号祥顺中心地下</b>（10:00–22:00）：大牌护肤与中小样极便宜、人没那么挤，<b>支持微信/支付宝/刷卡</b>。<br><br>
+        <strong>🥉 经典老字号：龙城大药房（加连威老道28号及28A）：</strong><br>
+        • 10:30–21:30，<b>全港仅此一家别无分店！建议备港币现金</b>。<br><br>
+        <strong>🚨 防坑红线：</strong>绝对别进街边无名“政府注册大药坊 / 参茸药房”（防差一个字的“影射假药”，也防花旗参/石斛磨粉按“钱”天价算钱）！
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E9%BE%8D%E8%B1%90%20%E6%97%BA%E8%A7%92%E7%99%BB%E6%89%93%E5%A3%AB%E8%A1%9756%E8%99%9F%E5%AE%B6%E6%A8%82%E5%9D%8A&travelmode=walking">龙丰·旺角家乐坊(最大旗舰)</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E9%87%91%E8%8B%B1%E5%8C%96%E5%A6%9D%E8%97%A5%E6%88%BF%20%E5%B0%96%E6%B2%99%E5%92%80%E5%8E%9A%E7%A6%8F%E8%A1%9713%E8%99%9F&travelmode=walking">金英化妆药房(厚福街)</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E9%BE%8D%E5%9F%8E%E5%A4%A7%E8%97%A5%E6%88%BF%20%E5%B0%96%E6%B2%99%E5%92%80%E5%8A%A0%E9%80%A3%E5%A8%81%E8%80%81%E9%81%9328%E8%99%9F&travelmode=walking">龙城大药房(唯一正店)</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E9%BE%8D%E8%B1%90%20%E9%8A%85%E9%91%BC%E7%81%A3%E6%9D%B1%E8%A7%92%E9%81%9324%E8%99%9F&travelmode=transit">龙丰·铜锣湾东角店</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">🎄 2026年12月香港实时减价 &amp; 圣诞逛买热点</h2>
+      <div class="info-row"><span class="info-lbl">1. 第60届工展会</span><span>12.12–1.4 维多利亚公园，900+摊位钻禧特价货，<b>每晚19:00后免费入场</b>！</span></div>
+      <div class="info-row"><span class="info-lbl">2. 中环大馆圣诞</span><span>12.1–1.3 荷李活道10号，免费看百年旧警署 + 12米彩绘玻璃圣诞树。</span></div>
+      <div class="info-row"><span class="info-lbl">3. 海港城 60周年</span><span>40米圣诞火车站打卡；Chloé 指定款优惠、TUMI 满6000减600，注册 Harbour Cityzen 领礼遇。</span></div>
+      <div class="info-row"><span class="info-lbl">4. 中环/尖沙咀冬日小镇</span><span>中环皇后像广场22米圣诞装置+九大地标光影；尖沙咀海旁钟楼极光汇演。</span></div>
+      <div class="btn-row">
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E5%A4%A7%E9%A4%A8%20%E4%B8%AD%E7%92%B0%E8%8D%B7%E6%9D%8E%E6%B4%BB%E9%81%9310%E8%99%9F&travelmode=transit">中环大馆导航</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Statue%20Square%20Gardens%20Central%20Hong%20Kong&travelmode=transit">中环冬日小镇导航</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">📸 香港 3 天顺路绝佳拍照机位（零绕路出片）</h2>
+      <div class="alert alert-green" style="margin-bottom:10px;">
+        <strong>① D1 旺角道行人天桥（蓝调时刻·太阳刚落山最绝）：</strong><br>
+        长焦 2x/3x 俯拍弥敦道密集霓虹与红的士车流，自带《重庆森林》电影感！<br>
+        <strong>② D1 海港城海运大厦顶层天台 Ocean Terminal Deck（免费·日落前1小时）：</strong><br>
+        买完马吉拉直接上顶楼停车场天台！<b>270° 无遮挡看维港落日与中环摩天楼群</b>，3 楼诚品/Cupping Room 落地窗也能拍天星小轮剪影。<br>
+        <strong>③ D1 天星小轮二层靠窗木椅（HK$5·夜晚渡海）：</strong><br>
+        抓拍绿色复古窗花与维港璀璨圣诞灯饰，晚上 20:00 在钟楼旁顺看「幻彩咏香江」+ 2026 极光秀。<br>
+        <strong>④ D2 中环大馆 &amp; 石板街 &amp; 嘉咸街涂鸦墙：</strong><br>
+        大馆百年红砖拱廊、旋转楼梯 + <b>12米彩绘玻璃圣诞树</b>；石板街斜坡绿色铁皮摊；大馆旁半山扶梯走 3 分钟打卡嘉咸街彩色壁画。<br>
+        <strong>⑤ D2 叮叮车二层车头前排（HK$3.3）：</strong><br>
+        湾仔坐到铜锣湾，俯拍双层电车轨道与街市高楼峡谷。<br>
+        <strong>⑥ D3 旺角金鱼街 &amp; 深水埗情迷相机满墙 CCD：</strong><br>
+        充氧袋里的热带鱼墙 + 挂满整面墙的复古相机，随手一拍都是浓浓港风！
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Ocean%20Terminal%20Deck%20Harbour%20City%20Tsim%20Sha%20Tsui&travelmode=walking">海港城顶楼日落天台</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E6%97%BA%E8%A7%92%E9%81%93%E8%A1%8C%E4%BA%BA%E5%A4%A9%E6%A9%8B&travelmode=walking">旺角道天桥机位</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E7%A0%B5%E7%94%B8%E4%B9%8D%E8%A1%97%20%E7%9F%B3%E6%9D%BF%E8%A1%97%20%E4%B8%AD%E7%92%B0&travelmode=walking">中环石板街</a>
+        <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E5%98%89%E5%92%B8%E8%A1%97%E5%A3%81%E7%95%AB%20%E4%B8%AD%E7%92%B0&travelmode=walking">嘉咸街涂鸦墙</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">🛒 我的购物清单 &amp; 记账（自动保存）</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--accent-soft);border-radius:10px;margin-bottom:8px;">
+        <span style="font-size:13px;font-weight:700;color:var(--accent);">已填金额合计</span>
+        <span style="font-size:15px;font-weight:800;color:var(--accent);">HK$<span id="shopSumHkd">0</span> <span style="font-size:12px;font-weight:600;color:var(--text-2);">(≈ ¥<span id="shopSumCny">0</span>)</span></span>
+      </div>
+      <div id="shopList"></div>
+      <form class="shop-add-form" onsubmit="addShopItem(event)">
+        <input type="text" id="newShopName" placeholder="新增要买的东西（如：珍妮曲奇）" maxlength="40">
+        <button class="btn btn-outline" type="submit" style="min-height:40px;">+ 添加</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- ================= TAB 6: 汇率&贴士 ================= -->
+  <main id="tab-tips" class="view">
+    <div class="card">
+      <h2 class="sec-title">💱 港币 ⇄ 人民币 实时换算器</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+        <span class="muted">2026年12月参考汇率：1 HKD ≈</span>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <input type="number" step="0.001" inputmode="decimal" id="fxRate" value="0.852" oninput="onRateChange()" style="width:86px;height:36px;padding:0 6px;border-radius:8px;border:1px solid var(--border-strong);font-size:16px;font-weight:700;text-align:center;">
+          <span class="muted">RMB</span>
+        </div>
+      </div>
+      <div class="fx-box">
+        <div class="fx-field">
+          <label for="hkdIn">港币 HK$</label>
+          <input type="number" inputmode="decimal" id="hkdIn" value="1300" oninput="calcFromHkd()">
+        </div>
+        <div style="font-size:18px;font-weight:700;color:var(--text-3);padding-top:18px;">⇄</div>
+        <div class="fx-field">
+          <label for="cnyIn">人民币 ¥</label>
+          <input type="number" inputmode="decimal" id="cnyIn" value="1107.6" oninput="calcFromCny()">
+        </div>
+      </div>
+      <div class="fx-chips">
+        <button class="fx-chip" type="button" onclick="setFx(50)">HK$50</button>
+        <button class="fx-chip" type="button" onclick="setFx(100)">HK$100</button>
+        <button class="fx-chip" type="button" onclick="setFx(500)">HK$500</button>
+        <button class="fx-chip" type="button" onclick="setFx(1300)">HK$1,300(香水)</button>
+        <button class="fx-chip" type="button" onclick="setFx(11499)">HK$11,499(256G)</button>
+        <button class="fx-chip" type="button" onclick="setFx(13299)">HK$13,299(512G)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">🚌 本次行程核心巴士号 &amp; 港铁速查卡</h2>
+      <p class="muted" style="margin:0 0 6px;">港铁颜色速记：<b style="color:#C4272D;">红=荃湾线</b> · <b style="color:#15803D;">绿=观塘线</b> · <b style="color:#1A73E8;">蓝=港岛线</b> · <b style="color:#92400E;">棕=屯马线</b> · <b style="color:#EA580C;">橙=东涌线</b></p>
+      <table class="price-table">
+        <thead>
+          <tr><th>线路 / 巴士号</th><th>区间与坐几站</th><th>票价参考</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><b>人才公园 ⇄ 口岸</b></td><td>停好车出停车场直接 <b>步行过马路</b>（约 5–10 分钟）</td><td>免费</td></tr>
+          <tr><td><b>环岛中港通</b></td><td>深圳湾橙色柜台 ⇄ 旺角上海街525号(朗豪坊)</td><td>约¥55 / HK$60</td></tr>
+          <tr><td><b>永东巴士</b></td><td>深圳湾22–25号位 ⇄ 油麻地上海街380号</td><td>约¥55 / HK$60</td></tr>
+          <tr><td><b>屿巴 B2P</b></td><td>深圳湾口岸 ⇄ <b>天水围站</b>（1站约15分）→ 屯马线5站美孚 → 荃湾线5站旺角</td><td>B2P HK$11.3</td></tr>
+          <tr><td><b>城巴 B3X</b></td><td>深圳湾口岸 ⇄ 屯门市中心（15分）→ 步行6分屯门站 → 屯马线7站美孚 → 荃湾线5站旺角</td><td>B3X HK$16.5</td></tr>
+          <tr><td><b>九巴 8 号</b></td><td>尖东 K11 MUSEA → 红磡机利士南路(5站)/孖庶街(6站·去鸡煲皇)</td><td>HK$5.8</td></tr>
+          <tr><td><b>九巴 6C 号</b></td><td>红磡观音街(芜湖街) → 旺角豉油街/奶路臣街（<b>5站</b>·末班00:20）</td><td>HK$6.7</td></tr>
+          <tr><td><b>港岛叮叮车</b></td><td>东行：湾仔柯布连道 → 铜锣湾波斯富街(SOGO) <b>4站</b> / 百德新街 <b>5站</b></td><td>HK$3.3</td></tr>
+          <tr><td><b>天星小轮</b></td><td>尖沙咀天星码头 ⇄ 中环/湾仔（百年维港夜游）</td><td>约HK$5</td></tr>
+          <tr><td><b>东荟城直通巴</b></td><td>东荟城北面停车场/缆车站 → 深圳湾口岸（每小时1班，约45分）</td><td>约HK$50–60</td></tr>
+          <tr><td><b>龙运 E33 号</b></td><td>东涌市中心 → 屯门市中心（经屯赤隧道20–30分，同站转<b>B3X</b>回口岸）</td><td>E33 HK$12.4</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">🚇 交通 &amp; 支付实战要点</h2>
+      <div class="stop-tips" style="margin-top:0;">
+        <ul>
+          <li><b>坐车免买卡：</b>微信/支付宝搜<b>「香港乘车码」</b>直接刷港铁、巴士、叮叮车；也可在 <b>iPhone 钱包（Apple Pay）</b> 或 <b>小米钱包</b> 开通八达通，手机直接碰闸机！</li>
+          <li><b>现金必带：</b>合益泰、公和荳品厂、Kin Kao 食饭、龙城大药房及部分老茶楼只收或优先收现金，建议随身带 <b>HK$500–800</b> 现金。</li>
+          <li><b>刷卡防坑（拒绝DCC）：</b>在苹果店或商场刷 Visa/Mastercard 时，若机器问选 RMB 还是 HKD 结算，<b>一定选 HKD（港币）</b>，选 RMB 会被收约 3% 货币转换费！</li>
+          <li><b>直通巴购票：</b>过深圳湾口岸前后，微信搜小程序<b>「环岛中港通」</b>即可买往返旺角朗豪坊车票（单程约 ¥55 / HK$60），回程末班约 21:15–21:45。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">⚡ 紧急信息 &amp; 行李清单提醒</h2>
+      <div class="info-row"><span class="info-lbl">鸡煲皇订座：</span><span>电话 <a href="tel:+85227730266" style="color:var(--accent);font-weight:700;">+852 2773 0266</a>（17:45前免排，晚间强烈建议先订位）</span></div>
+      <div class="info-row"><span class="info-lbl">星星旅馆：</span><span>微信 <code>CNHK-138</code> · 电话 <a href="tel:+85227820939" style="color:var(--gmap);font-weight:700;">+852 2782 0939</a></span></div>
+      <div class="info-row"><span class="info-lbl">情迷相机：</span><span>WhatsApp +852 5613 5238（10:00–21:00）</span></div>
+      <div class="info-row"><span class="info-lbl">福华相机：</span><span>WhatsApp +852 9349 0133（12:00–21:00）</span></div>
+      <div class="info-row"><span class="info-lbl">深圳湾口岸：</span><span>通关时间 <b>06:30 – 24:00</b></span></div>
+      <div class="info-row"><span class="info-lbl">香港紧急：</span><span>报警 / 急救 / 火警 <b>999</b></span></div>
+      <div class="alert alert-green" style="margin-top:10px;margin-bottom:0;">
+        <b>天气穿搭：</b>12.11–12.13 气温 16–24℃，早晚凉且偶有小雨，<b>薄外套 + 折叠伞 + 舒适好走的鞋</b>必备！酒店不配一次性牙刷/拖鞋，记得自带。
+      </div>
+    </div>
+  </main>
+
+</div>
+
+<!-- 酒店详情弹窗 -->
+<div class="modal-mask" id="hotelModal" onclick="if(event.target===this)closeModal('hotelModal')">
+  <div class="modal-sheet">
+    <div class="modal-hd">
+      <h3>🏨 香港星星旅馆（旺角E1）</h3>
+      <button class="modal-close" type="button" onclick="closeModal('hotelModal')">✕</button>
+    </div>
+    <div class="alert alert-red">
+      <strong>纯自助无前台防失联要点：</strong><br>
+      • 务必 <b>12.11 白天 15:00 前</b>联系微信拿密码并截图！<br>
+      • 15:00 入住 / 12:00 退房；若在 26 楼电梯只到 25 楼需爬 1 层。<br>
+      • 不提供牙刷梳子瓶装水；Wi-Fi 偏弱用手机流量；进房先开空调抽湿。
+    </div>
+    <div class="info-row"><span class="info-lbl">地址：</span><span>香港九龙旺角弥敦道607号新兴大厦22字楼2202室（实际房号以客服为准）</span></div>
+    <div class="info-row"><span class="info-lbl">微信：</span><span><code>CNHK-138</code></span></div>
+    <div class="btn-row" style="margin-bottom:14px;">
+      <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93607%E8%99%9F%E6%96%B0%E8%88%88%E5%A4%A7%E5%BB%88&travelmode=transit">导回酒店</a>
+      <button class="btn btn-taxi" type="button" onclick="showTaxi('旺角彌敦道607號\n新興大廈','港鐵旺角站 E1 出口旁（信和中心對面）')">🚕 给司机看</button>
+      <button class="btn btn-copy" type="button" onclick="copyText('CNHK-138','已复制客服微信 CNHK-138')">复制微信</button>
+      <a class="btn btn-copy" href="tel:+85227820939">📞 拨打电话</a>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">
+    <div class="field-grp">
+      <label for="hRoom">我的实际楼层 &amp; 房号（自动存本地，随时看）</label>
+      <input type="text" id="hRoom" placeholder="例如：22楼 2202室" oninput="saveHotelMeta()">
+    </div>
+    <div class="field-grp">
+      <label for="hGate">大厦大门密码</label>
+      <input type="text" id="hGate" placeholder="拿到密码后记在这里" oninput="saveHotelMeta()">
+    </div>
+    <div class="field-grp">
+      <label for="hDoor">房间门锁密码</label>
+      <input type="text" id="hDoor" placeholder="拿到密码后记在这里" oninput="saveHotelMeta()">
+    </div>
+  </div>
+</div>
+
+<!-- 停车位弹窗 -->
+<div class="modal-mask" id="carModal" onclick="if(event.target===this)closeModal('carModal')">
+  <div class="modal-sheet">
+    <div class="modal-hd">
+      <h3>🚗 深圳人才公园2期停车场</h3>
+      <button class="modal-close" type="button" onclick="closeModal('carModal')">✕</button>
+    </div>
+    <div class="alert alert-warn">
+      <strong>停车与过关提醒：</strong><br>
+      • <b>无需预约！</b>直接开车进深圳人才公园二期停车场，停在 71 号车位附近拍照留底即可。<br>
+      • <b>步行过马路即到口岸：</b>停好车出停车场直接步行过马路约 <b>5–10 分钟</b> 就进深圳湾口岸旅检大楼，不用打车也不用坐地铁！<br>
+      • 2026年12月起周末第5小时起加收 1.5元/半小时，停3天约 ¥140–170（以现场计费为准）。
+    </div>
+    <div class="info-row"><span class="info-lbl">地址：</span><span>深圳市南山区粤海街道科苑南路3329号 深圳人才公园二期停车场</span></div>
+    <div class="btn-row" style="margin-bottom:14px;">
+      <a class="btn btn-amap" target="_blank" rel="noopener" href="https://uri.amap.com/search?keyword=%E6%B7%B1%E5%9C%B3%E4%BA%BA%E6%89%8D%E5%85%AC%E5%9B%AD%E4%BA%8C%E6%9C%9F%E5%81%9C%E8%BD%A6%E5%9C%BA&city=shenzhen">高德地图导航</a>
+      <a class="btn btn-gmap" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=%E6%B7%B1%E5%9C%B3%E4%BA%BA%E6%89%8D%E5%85%AC%E5%9B%AD%E4%BA%8C%E6%9C%9F%E5%81%9C%E8%BD%A6%E5%9C%BA%20%E7%A7%91%E8%8B%91%E5%8D%97%E8%B7%AF3329%E8%99%9F&travelmode=driving">Google Maps</a>
+      <button class="btn btn-copy" type="button" onclick="copyText('深圳市南山区粤海街道科苑南路3329号 深圳人才公园二期停车场','已复制停车场地址')">复制地址</button>
+    </div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">
+    <div class="field-grp">
+      <label for="cSpot">实际停放车位号（默认已填 71号车位附近）</label>
+      <input type="text" id="cSpot" placeholder="71号车位附近" oninput="saveCarMeta()">
+    </div>
+    <div class="field-grp">
+      <label for="cNote">楼层/柱子编号/停放时间备注</label>
+      <input type="text" id="cNote" placeholder="例如：B1层近电梯口 12.11 12:00入场" oninput="saveCarMeta()">
+    </div>
+  </div>
+</div>
+
+<!-- 手机访问与离线保存弹窗 -->
+<div class="modal-mask" id="wapModal" onclick="if(event.target===this)closeModal('wapModal')">
+  <div class="modal-sheet">
+    <div class="modal-hd">
+      <h3>📲 手机 WAP 访问与离线保存</h3>
+      <button class="modal-close" type="button" onclick="closeModal('wapModal')">✕</button>
+    </div>
+    <div class="alert alert-green" id="wapStatusBox">正在检测当前打开方式...</div>
+    <div class="btn-row" id="wapActionRow" style="margin-bottom:14px;">
+      <button class="btn btn-copy" id="wapCopyBtn" type="button" onclick="copyWapUrl()" style="flex:1 1 auto;">📋 复制当前网址</button>
+      <a class="btn btn-gmap" id="wapDownloadBtn" href="/download" download="HK_Travel_1211-1213.html" style="flex:1 1 auto;">⬇️ 下载离线版（小米用）</a>
+    </div>
+    <div class="alert alert-warn" style="margin-bottom:10px;">
+      <strong>📱 iPhone 苹果手机必看：</strong><br>
+      • <b>桌面图标：</b>用 Safari 打开网页后，点底部中间「分享」按钮 → 下滑选<b>「添加到主屏幕」</b>，就能像 App 一样从桌面一点打开。<br>
+      • <b>谷歌地图一键拉起：</b>点每天顶部按钮直接拉起 iPhone 谷歌地图 App 排好全天路线；如果链接误停在浏览器里，长按按钮选<b>「在 Google 地图中打开」</b>即可。<br>
+      • <b>离线说明：</b>公网版首次打开后支持断网缓存，进地铁没信号照样能打开。
+    </div>
+    <div class="alert alert-green" style="margin-bottom:0;">
+      <strong>📱 小米 / 安卓手机必看：</strong><br>
+      • 趁连着家里 Wi-Fi，点上方<b>「⬇️ 下载离线版（小米用）」</b>保存到手机；出门断网后打开「文件管理 → 下载」，用系统浏览器或 Chrome 打开即可完整交互、离线使用。
+    </div>
+  </div>
+</div>
+
+<!-- 的士司机大字弹窗 -->
+<div class="taxi-mask" id="taxiMask" onclick="closeTaxi()">
+  <div class="taxi-hint">請去以下地址 · 唔該師傅 (点击任意处关闭)</div>
+  <div>
+    <div class="taxi-zh" id="taxiZh"></div>
+    <div class="taxi-sub" id="taxiSub"></div>
+  </div>
+  <button class="taxi-close" type="button" onclick="closeTaxi()">关闭大字卡</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  // ===== 1. 安全 localStorage 封装（兼容 file:// 隐私限制） =====
+  var memStore = {};
+  function safeGet(key, fallback) {
+    try {
+      var raw = window.localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (e) {
+      return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : fallback;
+    }
+  }
+  function safeSet(key, val) {
+    memStore[key] = val;
+    try {
+      window.localStorage.setItem(key, JSON.stringify(val));
+    } catch (e) {
+      // 忽略 file:// 存储受限错误，自动使用内存态
+    }
+  }
+
+  // ===== 2. 行程核心数据 =====
+  var PRE_TODOS = [
+    { id: 'pre1', text: '今天白天致电红磡「鸡煲皇」+852 2773 0266 订好今晚 20:30/21:00 的位，直接免排队！' },
+    { id: 'pre2', text: '15:00 前加星星旅馆微信 CNHK-138，拿到房号 + 大门/房门密码并截图防失联' },
+    { id: 'pre3', text: '和老婆确认港版 iPhone 18 Pro Max 是「1实体SIM + eSIM（或双eSIM）」，早上8点可刷官网自提' },
+    { id: 'pre4', text: '带齐：港澳通行证(有效签注)、HK$500–800现金、洗漱包、雨伞、薄外套、全币种信用卡/银联卡、开通香港流量包' }
+  ];
+
+  var DAYS = {
+    d1: [
+      {
+        id: 'd1-1',
+        time: '10:00 → 11:50',
+        name: '广州自驾出发 → 深圳人才公园2期停车场',
+        tags: [['b-move', '免预约直接停'], ['b-must', '71号车位附近']],
+        transit: '广州自驾走广深沿江高速 / 广深高速（车程约 1.5–2 小时），<b>不用提前预约</b>，直接开进停车场停在 71 号车位附近即可。',
+        address: '深圳市南山区粤海街道科苑南路3329号 深圳人才公园二期停车场',
+        hours: '全天开放 · 无需预约（2026.12起周末第5小时起加收1.5元/半小时，停3天预估¥140–170）',
+        tips: [
+          '停在 71 号车位附近后，拍一张带柱号的照片记在顶部「停车」卡片里，拿好随身证件和行李准备过关。'
+        ],
+        gmapQuery: '深圳人才公园二期停车场 科苑南路3329号',
+        gmapMode: 'driving',
+        amapKeyword: '深圳人才公园二期停车场'
+      },
+      {
+        id: 'd1-2',
+        time: '12:00 → 12:50',
+        name: '深圳人才公园2期 → 深圳湾口岸过关',
+        tags: [['b-move', '步行过马路即达']],
+        transit: '出停车场<b>直接步行过马路</b>即达深圳湾口岸旅检大楼（约 <b>5–10 分钟</b>，无需坐车！）。',
+        address: '深圳市南山区深圳湾口岸（一地两检旅检大楼）',
+        hours: '口岸通关 06:30 – 24:00（周五中午预计过关 20–30 分钟）',
+        tips: [
+          '备好港澳通行证并确认有效签注；过关前后用微信打开「环岛中港通」小程序买好去旺角朗豪坊的巴士票（约 ¥55）。'
+        ],
+        gmapQuery: '深圳湾口岸',
+        gmapMode: 'walking',
+        amapKeyword: '深圳湾口岸'
+      },
+      {
+        id: 'd1-3',
+        time: '13:00 → 14:00',
+        name: '深圳湾口岸 → 香港旺角（直通巴 / 巴士转港铁）',
+        tags: [['b-move', '环岛中港通 / B2P / B3X']],
+        transit: [
+          '<b>方案1（直通巴·拖行李最省心）：</b>过香港关后直走至 <b>橙色「环岛中港通」柜台</b> 坐「旺角朗豪坊线」（约20分一班，45–60分钟直达 <b>旺角上海街525号</b>，¥55 / HK$60）；或至 <b>22–25号车位</b> 坐 <b>永东巴士</b> 往油麻地/旺角。',
+          '<b>方案2（屿巴 B2P + 港铁·便宜不怕堵）：</b>口岸交汇处乘 <b>屿巴 B2P 号</b>（往天慈邨方向，HK$11.3，10–25分一班）<b>坐 1 站（约15分）</b>到 <b>「天水围站」</b> → 转 <b>屯马线（棕线·往乌溪沙方向）坐 5 站</b>（朗屏→元朗→锦上路→荃湾西→美孚）到 <b>「美孚站」</b> → 换 <b>荃湾线（红线·往中环方向）坐 5 站</b>（荔枝角→长沙湾→深水埗→太子→旺角）到 <b>「旺角站」E1出口</b>（全程约65分，合计约 HK$29）。',
+          '<b>方案3（城巴 B3X + 港铁·班次最密）：</b>乘 <b>城巴 B3X 号</b>（往屯门市中心方向，HK$16.5，5–15分一班）15分钟到总站 <b>「屯门市中心」</b> → 经V City步行 6 分钟到 <b>「屯门站」</b> → <b>屯马线（往乌溪沙方向）坐 7 站</b>到 <b>「美孚站」</b> → 换 <b>荃湾线（往中环方向）坐 5 站</b>到 <b>「旺角站」E1出口</b>。'
+        ],
+        address: '旺角上海街525号东海阁地下1号铺（朗豪坊旁）/ 港铁旺角站 E1 出口',
+        hours: '直通巴运营约 08:00–22:45 · B2P 06:50–00:20 · B3X 06:45–22:10',
+        tips: [
+          '带行李建议选方案 1 环岛中港通一步到位；下车走 3 分钟过马路就是午饭点心楼和星星旅馆！'
+        ],
+        gmapQuery: '旺角上海街525號東海閣',
+        gmapMode: 'transit',
+        taxiZh: '旺角朗豪坊\n上海街525號',
+        taxiSub: '近亞皆老街'
+      },
+      {
+        id: 'd1-4',
+        time: '14:00 → 14:55',
+        name: '🥟 Day 1 正式午饭：伦敦大酒楼 / 好旺角面家（有凭据·14点少排队）',
+        tags: [['b-shop', 'Day1 正式午饭'], ['b-must', '老字号/米其林']],
+        transit: [
+          '<b>伦敦大酒楼：</b>从朗豪坊巴士下车点沿亚皆老街往东步行约 <b>3 分钟（230米）</b>，就在星星旅馆（弥敦道607号）<b>正对面过马路 1 分钟</b>！',
+          '<b>好旺角面家：</b>在旺角洗衣街123号，从旅馆或朗豪坊步行约 <b>5 分钟（400米）</b>。'
+        ],
+        address: '旺角弥敦道612号好望角大厦(伦敦大酒楼) / 旺角洗衣街123号(好旺角面家)',
+        hours: '伦敦大酒楼 07:00–23:00 · 好旺角面家 11:00–23:30',
+        tips: [
+          '① 首选「伦敦大酒楼」（凭据：香港硕果仅存的传统手推车点心老茶楼，招牌原只椰皇炖鲜奶、虾饺烧卖！）：11:00–13:00 午市满座要等，你们 14:00 刚好进下午茶错峰，大厅几百个座位基本不用排队（可能需拼桌，吃完 1 分钟就到酒店办入住）。',
+          '② 首选「好旺角面家」（凭据：米其林必比登多年推介、50年手工竹升面老店）：大地鱼虾子汤鲜虾云吞面、炸酱捞面无碱水味极弹牙！14:00 翻台神速基本不用等，适合快速吃一碗正宗港面。',
+          '③ 备选「点点心」（通菜街106号，曾获米其林推介，招牌猪仔流沙包）：但午市常排长队，路过看到门口没人再进！'
+        ],
+        gmapQuery: '倫敦大酒樓 旺角彌敦道612號',
+        gmapMode: 'walking',
+        taxiZh: '旺角彌敦道612號\n倫敦大酒樓',
+        taxiSub: '旺角站 E2 出口 / 新興大廈斜對面'
+      },
+      {
+        id: 'd1-5',
+        time: '15:00 → 15:25',
+        name: '🏨 香港星星旅馆（旺角E1出口）准点办理入住',
+        tags: [['b-shop', '15:00准点入住']],
+        transit: '从伦敦大酒楼过弥敦道马路仅 <b>1 分钟</b> 即达新兴大厦（就在旺角站 E1 出口旁）。',
+        address: '香港九龙旺角弥敦道607号新兴大厦22字楼2202室',
+        hours: '15:00 入住 / 12:00 退房（纯电子密码自助入住）',
+        tips: [
+          '用白天向微信 CNHK-138 拿到的密码自助进门放行李；进房先开空调抽湿、检查热水/门锁/床铺。',
+          '轻装出门前备好：HK$500–800 现金（龙城大药房只收现金！）、港澳通行证（买手机提货用）、雨伞、外套。'
+        ],
+        gmapQuery: '香港旺角彌敦道607號新興大廈',
+        gmapMode: 'walking',
+        taxiZh: '旺角彌敦道607號\n新興大廈',
+        taxiSub: '港鐵旺角站 E1 出口（信和中心對面）'
+      },
+      {
+        id: 'd1-6',
+        time: '15:25 → 16:05',
+        name: '🕹️ 老港魂街头淘货：旺角信和中心 + 星际城市 + 旺角道天桥拍照',
+        tags: [['b-xmas', '纯正老港味'], ['b-shop', '大陆没有的店']],
+        transit: [
+          '<b>信和中心：</b>从新兴大厦下楼往南步行仅 <b>1–2 分钟</b>（弥敦道582–592号）。',
+          '<b>星际城市：</b>从信和中心旁拐进山东街往东步行 <b>2 分钟</b>（山东街47–51号）。'
+        ],
+        address: '旺角弥敦道582–592号(信和中心) / 山东街47–51号(星际城市)',
+        hours: '信和中心 12:00–22:00 / 星际城市 12:30–21:30（下午2点后全开）',
+        tips: [
+          '完全不同于内地千篇一律的商场！信和中心满楼全是八九十年代香港魂：黑胶唱片、港产片绝版海报、日版中古手办/扭蛋、CD 与明星周边，特别好逛！',
+          '星际城市则是全港最硬核二手相机、CCD 与胶片镜头聚集地，今天先免费逛逛摸清行情价，后天去深水埗情迷/福华相机淘机心里更有底！',
+          '📸 拍照彩蛋：傍晚若路过「旺角道行人天桥」，用手机 2x/3x 长焦俯拍弥敦道立体红的士车流与密麻招牌，超级港片电影感！'
+        ],
+        gmapQuery: '信和中心 旺角彌敦道582號',
+        gmapMode: 'walking',
+        taxiZh: '旺角彌敦道582號\n信和中心 / 星際城市',
+        taxiSub: '港鐵旺角站 E2 出口旁'
+      },
+      {
+        id: 'd1-7',
+        time: '16:10 → 16:40',
+        name: '⭐ 嘉多娜饼屋（油麻地店）— 实时防排队策略',
+        tags: [['b-must', '附图必吃①']],
+        transit: '从信和中心/星际城市沿弥敦道往南步行仅 <b>4 分钟（350米）</b>，拐入碧街即达（就在港铁油麻地站 A2 出口旁）。',
+        address: '香港油麻地碧街54号地铺',
+        hours: '06:30–21:00（招牌布甸包 & 限定抹茶红豆麻糬布甸包约 16:00–16:30 出炉）',
+        tips: [
+          '⚠️ 实话防排队：16:00–16:30 是布甸包出炉最火时段，油麻地总店常在门外排长龙且「逐个放人进店限购」！',
+          '✅ 不想死排的对策：① 15:45–16:00 路过时先看一眼队伍，短就排，太长果断跳过！② 可顺路去人少很多、几乎不用怎么排的「佐敦渡船角文英楼分店」买；③ 或明天/后天一早 07:00–08:30 经过直接拎他家其他热卖面包/吐司，完全零排队！'
+        ],
+        gmapQuery: '嘉多娜餅屋 油麻地碧街54號',
+        gmapMode: 'walking',
+        taxiZh: '油麻地碧街54號地舖\n嘉多娜餅屋',
+        taxiSub: '港鐵油麻地站 A2 出口附近'
+      },
+      {
+        id: 'd1-8',
+        time: '16:55 → 18:10',
+        name: '⚡ 尖沙咀：Apple + 马吉拉 + TWIST/ISA大牌包 + 海港城顶楼日落',
+        tags: [['b-must', '买完+顺逛折扣包'], ['b-xmas', '📸 免费日落机位']],
+        transit: [
+          '<b>从嘉多娜旁「油麻地站」A2口：</b>乘 <b>港铁荃湾线（红线·往中环方向）坐 2 站</b>（佐敦 → 尖沙咀，约 4 分钟，HK$5.5）。',
+          '<b>若回旅馆放东西从「旺角站」E1口：</b>乘 <b>荃湾线（往中环方向）坐 3 站</b>（油麻地 → 佐敦 → 尖沙咀，6 分钟）。',
+          '<b>出站步行：</b><b>「尖沙咀站」A1 出口</b> 右转沿 <b>海防道</b> 往西走到头过马路（约 5 分钟）即见广东道 Apple！'
+        ],
+        address: '尖沙咀广东道100号(Apple) · 海港城L2 2409(马吉拉) · 新太阳B02(TWIST) · 中港城(ISA)',
+        hours: 'Apple 10:00–21:00 · TWIST 12:00–22:00 · ISA Outlet 10:00–20:00',
+        tips: [
+          '① 帮老婆拿下 iPhone 18 Pro Max（256G HK$11,499 / 512G HK$13,299；港版 1实体SIM+eSIM，无14天退换，带通行证提货，刷卡选 HKD）。',
+          '② 过街进海港城 L2 2409 入手 Maison Margiela 慵懒周末（30ml约HK$550–600 / 100ml约HK$1,300）。',
+          '③ 📸 绝美免费拍照机位：买完马吉拉若刚好 17:30–18:00（日落/蓝调时刻），直上「海运大厦停车场顶层天台 Ocean Terminal Deck」免费拍 270° 维港落日与中环楼群，或者 3 楼诚品窗边拍天星小轮剪影！顺便打卡露天广场 60 周年圣诞火车站。',
+          '④ 低价全新大牌包必逛（就在 Apple 旁步行 2 分钟！）：广东道28号 新太阳广场地下 B02-03「TWIST」（YSL/BV/Prada/Celine 3–7折）+ 广东道33号 中港城低层地下「ISA Outlet」，正货低价且圣诞折上折！'
+        ],
+        gmapQuery: 'Apple Canton Road 100 Canton Road Tsim Sha Tsui',
+        gmapMode: 'transit',
+        taxiZh: '尖沙咀廣東道100號\nApple / 新太陽TWIST',
+        taxiSub: '海防道口'
+      },
+      {
+        id: 'd1-9',
+        time: '18:15 → 19:40',
+        name: '🛍️ 尖沙咀平价药妆 & 中古奢牌：BRAND OFF + 金英 + 龙城',
+        tags: [['b-shop', '中古奢牌+平价药妆'], ['b-xmas', '物美价廉保真']],
+        transit: '从广东道沿 <b>海防道（满街本地街铺）→ 穿过弥敦道 → 进入加连威老道 / 厚福街</b>，全程步行约 <b>6–8 分钟</b>。',
+        address: '弥敦道63号iSQUARE(BRAND OFF) · 厚福街13号(金英) · 加连威老道28号(龙城)',
+        hours: 'BRAND OFF 11:00–21:00 · 金英 10:00–22:00 · 龙城 10:30–21:30',
+        tips: [
+          '【严检二手大牌包】：先逛弥敦道63号 iSQUARE 地下 G1A 或弥敦道100号 The ONE「BRAND OFF」（日本上市连锁，AACD 鉴定保真，95–99新 LV/Chanel/Hermès 价差巨大！），旁边可顺逛美丽华广场1期「TWIST」和嘉兰围中古小店。',
+          '【平价正货药妆双雄（仅隔2分钟）】：厚福街13号「金英化妆药房」（50年老字号、大牌护肤中小样极平、人少好逛不怎么排队、支持微信支付宝）；加连威老道28号「龙城大药房」（全港仅此一家别无分店！爆款超平但人多且只收现金）。旁边加拿分道20号「龙丰 Mall」开到 23:30！',
+          '【地道小店】：嘉兰围5-11号「利时商场」逛港潮/古着；路过弥敦道54号美丽都大厦可带盒 珍妮曲奇聪明小熊。'
+        ],
+        gmapQuery: '金英化妝藥房 尖沙咀厚福街13號',
+        gmapMode: 'walking',
+        taxiZh: '尖沙咀厚福街13號 / 加連威老道28號\n金英化妝藥房 / 龍城大藥房',
+        taxiSub: '近加拿分道'
+      },
+      {
+        id: 'd1-10',
+        time: '19:40 → 20:15',
+        name: '⛴️ 维港海旁 2026 圣诞极光汇演 & 天星小轮拍照机位',
+        tags: [['b-xmas', '2026冬日巡礼'], ['b-must', '📸 复古渡海']],
+        transit: '从加连威老道沿漆咸道南/弥敦道往南步行约 <b>8–10 分钟</b>，直达香港文化中心海旁与天星码头。',
+        address: '尖沙咀天星码头 & 香港文化中心露天广场海旁',
+        hours: '冬日小镇光影亮至深夜 · 天星小轮约 06:30–23:30',
+        tips: [
+          '📸 拍照出片：晚上 20:00 在钟楼与星光大道栏杆顺看「幻彩咏香江」+ 2026 极光光影秀；花 HK$5 坐一趟绿色双层「天星小轮」，推荐坐「二层靠窗复古木椅卡座」，拍绿色窗花与维港对岸圣诞灯饰超有电影感！',
+          '若刚才海港城马吉拉缺货，K11 MUSEA B1层 B121 亦可补买。'
+        ],
+        gmapQuery: '尖沙咀天星碼頭 香港文化中心',
+        gmapMode: 'walking',
+        taxiZh: '尖沙咀天星碼頭\n香港文化中心',
+        taxiSub: '鐘樓海旁'
+      },
+      {
+        id: 'd1-11',
+        time: '20:30 → 22:15',
+        name: '⭐ 鸡煲皇（港理/红磡）宵夜 + 防排队订座指南',
+        tags: [['b-must', '附图必吃②'], ['b-shop', '强烈建议先订位']],
+        transit: [
+          '<b>巴士直达（推荐）：</b>走到 K11 外梳士巴利道 <b>「尖东站 K11 MUSEA」巴士站</b> 乘 <b>九巴 8 号</b>（往九龙站方向，HK$5.8），<b>坐 5 站到「机利士南路」</b> 或 <b>坐 6 站到「孖庶街」</b>（沿途：么地道→金德大厦→理工大学→红磡站→机利士南路→孖庶街），下车走 2 分钟即到。',
+          '<b>港铁方案：</b><b>「尖东站」</b> 乘 <b>屯马线（棕线·往乌溪沙方向）坐 1 站</b> 到 <b>「红磡站」B1/D1 出口</b>，沿天桥步行 8–10 分钟。',
+          '<b>的士方案：</b>拎新手机和战利品可直接打车，约 8–10 分钟（HK$40–50）。'
+        ],
+        address: '香港九龙红磡芜湖街123号地下A号铺',
+        hours: '17:00 – 次日 01:00（仅晚市宵夜）',
+        tips: [
+          '🚨 实时实测防排队攻略：鸡煲皇 17:45 前到通常可直接入座；18:30–20:30 现场 Walk-in 经常要等 30–60 分钟！21:30 后才会缓解！我们今天大约 20:30–21:00 到，强烈建议直接点下方「📞 电话订座免排」（+852 2773 0266）提前留台，到店 0 排队直接吃！（高峰限时 90 分钟）',
+          '🔥 必点：招牌甜麻辣鸡煲 + 炸芋头 + 皮蛋 + 出前一丁，网友还强推加点「本地手切肥牛」和「芝士虾多士」；支持支付宝和现金（备现金更稳）。',
+          '🚌 回酒店 & 省力药妆大招：芜湖街「观音街」站乘 九巴 6C 号（往美孚，HK$6.7，末班00:20）坐 5 站到「豉油街/奶路臣街」下车；回旺角后距新兴大厦仅走 2 分钟就是全港最大的「龙丰药妆旗舰店」（家乐坊地下A铺，开到23点，支持微信支付宝），大件护肤品/港药买完直接拎上楼！'
+        ],
+        gmapQuery: '雞煲皇 香港紅磡蕪湖街123號',
+        gmapMode: 'transit',
+        phone: '+85227730266',
+        taxiZh: '紅磡蕪湖街123號地下A舖\n雞煲皇',
+        taxiSub: '近觀音街 / 香港理工大學附近'
+      }
+    ],
+    d2: [
+      {
+        id: 'd2-1',
+        time: '09:30 → 10:30',
+        name: '🥛 港式经典免排早餐：港澳义顺牛奶公司（佐敦店）',
+        tags: [['b-shop', '免排好吃'], ['b-must', '百年老字号']],
+        transit: [
+          '<b>去义顺牛奶（精准2站）：</b><b>「旺角站」E1口</b> 进站乘 <b>港铁荃湾线（红线·往中环方向）坐 2 站</b>（油麻地 → 佐敦，约 4 分钟，HK$5.5），<b>「佐敦站」C2 出口</b> 步行 2 分钟即到庇利金街 63 号。',
+          '<b>备选直奔中环：</b>从旺角站乘 <b>荃湾线（往中环方向）坐 5 站</b>（约13分钟，HK$12）直达中环吃 Bakehouse 或兰芳园。'
+        ],
+        address: '九龙佐敦庇利金街63号地下（港澳义顺牛奶公司）',
+        hours: '08:00 – 24:00（全年营业）',
+        tips: [
+          '🚨 为什么周六不首推隔壁「澳洲牛奶公司」？周六 09:00–15:30 是澳牛排队最恐怖时段，长龙动辄等 20–40 分钟且催命点单只收现金！',
+          '✅ 隔一条街的「义顺牛奶公司」一样是百年金字招牌，双皮炖奶、姜汁撞奶、猪扒包、火腿通粉极正宗，而且排队少很多、翻台快！（若一定要体验澳牛，建议早 07:30–08:00 刚开门或晚 20:30 后再去）'
+        ],
+        gmapQuery: '港澳義順牛奶公司 佐敦庇利金街63號',
+        gmapMode: 'transit',
+        taxiZh: '佐敦庇利金街63號\n義順牛奶公司',
+        taxiSub: '港鐵佐敦站 C2 出口'
+      },
+      {
+        id: 'd2-2',
+        time: '10:45 → 12:15',
+        name: '💎 中环置地广场 Landmark + IFC（顶奢 & 马吉拉刻字）',
+        tags: [['b-shop', '顶奢+定制']],
+        transit: [
+          '<b>从佐敦出发：</b><b>「佐敦站」</b> 乘 <b>港铁荃湾线（红线·往中环方向）坐 3 站</b>（尖沙咀 → 金钟 → 中环，约 8 分钟，HK$11），<b>「中环站」G 出口</b> 直达置地广场。',
+          '<b>连逛 IFC：</b>置地广场逛完经室内空调天桥步行 <b>5 分钟</b> 即连至 IFC 国际金融中心。'
+        ],
+        address: '香港中环毕打街11号（置地广场） / 金融街8号（IFC）',
+        hours: '10:00 – 21:00（IFC 马吉拉约 11:00 – 20:00）',
+        tips: [
+          '置地广场：Chanel/LV/Hermès/Cartier/Prada/Gucci 最全旗舰，买新款及圣诞VIP礼品回赠最佳地。',
+          'IFC 2楼 2081 号铺 Maison Margiela：买 100ml 香水可免费定制个性化标签！',
+          'IFC 1-2楼还有 Apple ifc mall，如昨天没买到 iPhone 18 Pro Max 这里立刻补货。'
+        ],
+        gmapQuery: 'LANDMARK Central Hong Kong',
+        gmapMode: 'transit',
+        taxiZh: '中環畢打街11號 置地廣場\n（或中環金融街8號 IFC）',
+        taxiSub: '港鐵中環站 / 香港站上蓋'
+      },
+      {
+        id: 'd2-3',
+        time: '12:15 → 13:15',
+        name: '🏛️ 中环大馆 Tai Kwun（12米圣诞树）+ 石板街 + 嘉咸街涂鸦墙',
+        tags: [['b-xmas', '2026免费古迹'], ['b-must', '📸 出片神地']],
+        transit: '从置地广场步行 2 分钟至皇后大道中，搭 <b>中环至半山自动扶梯</b>（免费！重庆森林同款）上行约 <b>6–8 分钟</b>，途经百年 <b>石板街（砵典乍街）</b> 与荷李活道直达大馆！',
+        address: '香港中环荷李活道10号 大馆 (Tai Kwun)',
+        hours: '每日 08:00 – 23:00（免费入场，不排队！2026.12.1–2027.1.3 圣诞季）',
+        tips: [
+          '📸 必拍 4 大港片机位：① 大馆百年红砖拱廊与监狱操场；② 检阅广场 12米高彩绘玻璃风巨型圣诞树；③ 建筑内极简旋转楼梯；④ 逛完沿荷李活道下石板街斜坡拍绿色铁皮老档口，顺便走 3 分钟打卡「嘉咸街彩色涂鸦墙」与半山扶梯转角！'
+        ],
+        gmapQuery: '大館 Tai Kwun 10 Hollywood Road Central',
+        gmapMode: 'walking',
+        taxiZh: '中環荷李活道10號\n大館 Tai Kwun',
+        taxiSub: '近半山扶梯'
+      },
+      {
+        id: 'd2-4',
+        time: '13:30 → 15:15',
+        name: '⭐ Kin Kao 食饭（湾仔）— 错峰免排 + Kin Kao 2 备选 + 太原街',
+        tags: [['b-must', '附图必吃③'], ['b-shop', '13:30错峰']],
+        transit: '从大馆沿威灵顿街/毕打街步行 6 分钟回到 <b>「中环站」</b>，乘 <b>港铁港岛线（蓝线·往柴湾方向）坐 2 站</b>（金钟 → 湾仔，约 4 分钟，HK$5），<b>「湾仔站」B2 出口</b> 步行 5 分钟到大王东街。',
+        address: '湾仔大王东街3号大旺楼地铺(总店) / 湾仔兰杜街2号丽都大厦10号铺(Kin Kao 2)',
+        hours: '每日 12:00 – 22:00（周六通常 12:00 开门）',
+        tips: [
+          '🚨 实时防排队规律：总店座位极小，12:15–13:30 上班族高峰经常要等 15–30 分钟！我们卡在 13:30 之后到正好人潮散去基本不用排（或者 11:45 抢第一轮）。如果总店门前还有人排，走 2 分钟去分店「Kin Kao 2」（兰杜街2号）！',
+          '🔥 必点 & 避坑：打抛猪肉饭配流心煎蛋 + 泰式船面 + 芒果糯米饭。重点：芒果糯米饭下午常售罄，坐下第一句话先向店员下单留一份！店内以现金付款为主，需配合拼桌。',
+          '饭后走 3 分钟打卡「利东街」欧陆圣诞灯海，顺逛隔壁「太原街（玩具街，10:30–19:30）」淘模型与怀旧铁皮玩具！'
+        ],
+        gmapQuery: 'Kin Kao 3 Tai Wong Street East Wan Chai',
+        gmapMode: 'transit',
+        taxiZh: '灣仔大王東街3號大旺樓地舖\nKin Kao 食飯',
+        taxiSub: '近皇后大道東 / 太原街玩具街旁'
+      },
+      {
+        id: 'd2-5',
+        time: '15:30 → 18:45',
+        name: '🛍️ 叮叮车二层去铜锣湾 → BRAND OFF 中古旗舰 / ISA / 龙丰',
+        tags: [['b-shop', '中古+药妆+减价'], ['b-move', '📸 叮叮车二层']],
+        transit: [
+          '<b>推荐叮叮车（📸 上车直冲二层最前排！）：</b>到庄士敦道 <b>「柯布连道」电车站</b> 乘 <b>东行电车</b>（往铜锣湾/筲箕湾/北角方向均可，HK$3.3，后门上车前门拍卡/投币），从柯布连道 <b>坐 4 站到「波斯富街」</b>（SOGO 旁，沿途：菲林明道→杜老志道→坚拿道西(时代广场)→波斯富街）或 <b>坐 5 站到「百德新街」</b>。',
+          '<b>港铁极速方案：</b><b>「湾仔站」</b> 乘 <b>港岛线（蓝线·往柴湾方向）坐 1 站</b>（2 分钟，HK$5）到 <b>「铜锣湾站」</b>（D2/D3口直达 SOGO，F2口直达希慎，A口直达时代广场）。'
+        ],
+        address: '铜锣湾启超道8号(BRAND OFF) · 东角商场G01(龙丰) · 告士打道256号(ISA)',
+        hours: 'BRAND OFF 11:00–22:00 · 龙丰东角 10:00–23:30 · ISA 10:00–23:00',
+        tips: [
+          '【中古旗舰+折扣包】：希慎广场斜对面1分钟就是「BRAND OFF 铜锣湾旗舰店」（启超道8号，全港二手 Hermès/Chanel/LV 最全）；告士打道256号还有「ISA 铜锣湾信和广场旗舰店」（开到23点）！',
+          '【平价药妆+商场】：SOGO旁1分钟即达「龙丰 Mall 东角商场店」（LAFORET 地下 G01，比SOGO更便宜）；时代广场2楼连卡佛可看马吉拉，希慎 Apple Store 周六开到23:00作最后兜底。'
+        ],
+        gmapQuery: 'BRAND OFF 8 Kai Chiu Road Causeway Bay',
+        gmapMode: 'transit',
+        taxiZh: '銅鑼灣啟超道8號\nBRAND OFF / 希慎廣場',
+        taxiSub: '港鐵銅鑼灣站 F2 出口'
+      },
+      {
+        id: 'd2-6',
+        time: '19:00 → 20:50',
+        name: '🎉 第60届工展会（2026.12.12 开幕首日！）',
+        tags: [['b-xmas', '19:00后免票'], ['b-shop', '900+特价摊位']],
+        transit: '从 SOGO / 希慎广场沿轩尼诗道或记利佐治街步行 <b>6–8 分钟</b> 直达维多利亚公园（也可港铁 <b>铜锣湾站 E口</b> 步行 5 分钟 / <b>天后站 A2口</b> 步行 2 分钟）。',
+        address: '香港铜锣湾兴发街1号 维多利亚公园',
+        hours: '2026.12.12 – 2027.1.4（11:00 – 21:00，晚19:00后免费入场！）',
+        tips: [
+          '恰逢今天 12 月 12 日开幕！第 60 届钻禧庆典有 900+ 户外摊位，涵盖香港名牌特价、海味汤料、Chill饮Chill食街头美食。',
+          '踩准 19:00 后直接免费免门票进场逛吃扫手信，逛到 20:50 出园刚好去吃免排队的华姐清汤腩！'
+        ],
+        gmapQuery: '維多利亞公園 銅鑼灣興發街1號',
+        gmapMode: 'walking',
+        taxiZh: '銅鑼灣興發街1號\n維多利亞公園（工展會）',
+        taxiSub: '近天后站 / 糖街入口'
+      },
+      {
+        id: 'd2-7',
+        time: '21:00 → 22:30',
+        name: '🍲 华姐清汤腩（21点后免排！）或 中环圣诞小镇夜景 + 回旺角',
+        tags: [['b-xmas', '21点后错峰免排']],
+        transit: [
+          '<b>吃货线（逛完工展会正好21点！）：</b>从维园东侧步行 <b>5 分钟</b> 到天后电气道 13 号「华姐清汤腩」（近天后站 A2 口）。吃完从 <b>「天后站」</b> 乘 <b>港岛线（蓝线·往坚尼地城方向）坐 3 站</b>（铜锣湾→湾仔→金钟）到 <b>「金钟站」</b> → 跨月台换 <b>荃湾线（红线·往荃湾方向）坐 4 站</b>（尖沙咀→佐敦→油麻地→旺角）回 <b>「旺角站」E1 出口</b>！',
+          '<b>夜景线：</b><b>「天后站」</b> 乘 <b>港岛线（往坚尼地城方向）坐 4 站</b> 到 <b>「中环站」K 出口</b> 即达皇后像广场 22 米圣诞小镇；看完直接从 <b>「中环站」</b> 乘 <b>荃湾线（往荃湾方向）坐 5 站</b> 回 <b>「旺角站」E1 出口</b>。'
+        ],
+        address: '香港天后电气道13号A（华姐清汤腩） / 中环皇后像广场花园',
+        hours: '华姐 11:00 – 23:00 / 中环圣诞光影汇演每晚至深夜',
+        tips: [
+          '🚨 实时防排队：米其林必比登推介名店，周六 18:00–20:30 必排 15–30 分钟，我们 21:00 逛完工展会再去基本免排队直接入座！',
+          '🔥 点单秘籍：必点「清汤牛腩河粉」+「腩汁萝卜」，点牛腩时跟阿姐说「肥瘦适中」最嫩滑不柴！支持支付宝/八达通/现金（不收信用卡）。'
+        ],
+        gmapQuery: '華姐清湯腩 天后電氣道13號',
+        gmapMode: 'walking',
+        taxiZh: '天后電氣道13號\n華姐清湯腩',
+        taxiSub: '港鐵天后站 A2 出口附近'
+      }
+    ],
+    d3: [
+      {
+        id: 'd3-1',
+        time: '09:30 → 10:15',
+        name: '🧳 退房寄行李 + 顺瞄旺角「金鱼街」拍照',
+        tags: [['b-move', '12:00前退房'], ['b-xmas', '📸 独一份奇景']],
+        transit: '若只背双肩包，直接退房背着去深水埗和东荟城（东荟城 B2/B3 有存包柜）；若带大拉杆箱，先联系微信 CNHK-138 暂存或存朗豪坊附近寄存柜，中午回旺角拎箱再去东荟城。',
+        address: '旺角弥敦道607号新兴大厦 · 旺角通菜街北段(金鱼街)',
+        hours: '酒店 12:00 前退房 · 金鱼街约 10:30 开铺',
+        tips: [
+          '📸 出片推荐：如果有 15 分钟空余，往北走 6 分钟路过「金鱼街」（通菜街近太子道西），整条街挂满充氧塑料袋里的霓虹热带鱼，全国独一份，早上不晒人少最好拍！'
+        ],
+        gmapQuery: '金魚街 旺角通菜街北段',
+        gmapMode: 'walking',
+        taxiZh: '旺角通菜街北段\n金魚街',
+        taxiSub: '近太子站 B2 出口'
+      },
+      {
+        id: 'd3-2',
+        time: '10:25 → 11:10',
+        name: '🍜 深水埗米其林扫街（合益泰排外带5分钟 + 公和 + 新香园）',
+        tags: [['b-shop', '排外带免等座']],
+        transit: '<b>「旺角站」E1口</b>（或金鱼街旁「太子站」B2口）乘 <b>港铁荃湾线（红线·往荃湾方向）坐 2 站</b>（太子→深水埗，从太子上车仅1站，约 3–4 分钟，HK$5），<b>「深水埗站」C2 出口</b> 步行 2 分钟到桂林街 121 号合益泰；三家店互相步行都在 3 分钟内！',
+        address: '深水埗桂林街121号(合益泰) / 北河街118号(公和) / 桂林街38号(新香园)',
+        hours: '合益泰 06:30–20:30（鱼蛋猪皮11:30后供应） · 公和 07:00–21:00',
+        tips: [
+          '🚨 合益泰免排队必看：门口永远分「堂食队」和「外带队」！千万别排狭窄拥挤的堂食队，直接排外带队（阿姨剪肠粉飞快，5–10 分钟就买到），拿去街边站着吃超香！（注意：只收现金；鱼蛋、猪皮、萝卜 11:30 后才卖）',
+          '公和荳品厂：百年老字号热豆腐花 + 现炸煎酿豆腐/鱼腐；新香园（坚记）：烘底蛋牛治 + 红豆冰。老店基本只收现金或八达通！'
+        ],
+        gmapQuery: '合益泰小食 深水埗桂林街121號',
+        gmapMode: 'transit',
+        taxiZh: '深水埗桂林街121號\n合益泰小食',
+        taxiSub: '港鐵深水埗站 C2 出口'
+      },
+      {
+        id: 'd3-3',
+        time: '11:10 → 11:55',
+        name: '⭐ 情迷相机（深水埗淘复古 CCD）',
+        tags: [['b-must', '附图必逛④'], ['b-xmas', '📸 满墙相机打卡']],
+        transit: '从桂林街/北河街步行 <b>2 分钟</b> 直接转入鸭寮街（近深水埗站 C2 出口）。',
+        address: '香港九龙深水埗鸭寮街235A–241号地铺',
+        hours: '星期一至日 10:00 – 21:00（WhatsApp +852 5613 5238）',
+        tips: [
+          '红底黄字超大招牌满墙挂满相机！周末上午人比下午少，拍照挑机都舒服。',
+          '二手 CCD 验机5口诀：①镜头伸缩顺滑无异响、②屏幕无发黄老化黑斑、③闪光灯能正常引闪、④电池仓无漏液生锈、⑤问清是否含原装电池+充电器+SD卡（可带张卡试拍）。'
+        ],
+        gmapQuery: '情迷相機 深水埗鴨寮街235A號',
+        gmapMode: 'walking',
+        taxiZh: '深水埗鴨寮街235A號地舖\n情迷相機',
+        taxiSub: '鴨寮街近桂林街'
+      },
+      {
+        id: 'd3-4',
+        time: '12:00 → 12:50',
+        name: '⭐ 福华相机（深水埗旗舰店）',
+        tags: [['b-must', '附图必逛⑤']],
+        transit: '从情迷相机步行约 <b>4 分钟（300米）</b> 即达（近深水埗站 B2 出口），顺路对比挑机！',
+        address: '香港九龙深水埗福华街74号地铺',
+        hours: '星期一至日 12:00 – 21:00（12点后才开门，别早到！WhatsApp +852 9349 0133）',
+        tips: [
+          '从新高登搬到地面扩建的旗舰店，刚好 12:00 踩点开门进去第一批挑！CCD卡片机和柯达一次性胶片机成色整齐，与情迷相机比价再出手。'
+        ],
+        gmapQuery: '福華相機 深水埗福華街74號',
+        gmapMode: 'walking',
+        taxiZh: '深水埗福華街74號地舖\n福華相機',
+        taxiSub: '港鐵深水埗站 B2 出口附近'
+      },
+      {
+        id: 'd3-5',
+        time: '13:30 → 17:30',
+        name: '🏷️ 东荟城名店仓（4小时精准扫货 + 午餐 + 圣诞礼遇）',
+        tags: [['b-must', '正式排入·3–7折'], ['b-xmas', 'B2/B3可存大箱']],
+        transit: [
+          '<b>方案A（轻装不回旺角·最快约26分）：</b>从 <b>「深水埗站」</b> 乘 <b>荃湾线（红线·往荃湾方向）坐 4 站</b>（长沙湾→荔枝角→美孚→荔景）到 <b>「荔景站」</b> → 走到对面跨月台换 <b>东涌线（橙线·往东涌方向）坐 3 站</b>（青衣→欣澳→东涌）到 <b>「东涌站」C 出口</b>直达商场！',
+          '<b>方案B（回旺角取行李再去·约32分）：</b>深水埗乘荃湾线（往中环）2站回旺角取箱 → 从 <b>「旺角站」</b> 乘 <b>荃湾线（往荃湾方向）坐 6 站</b>到 <b>「荔景站」</b> → 跨月台换 <b>东涌线（往东涌方向）坐 3 站</b>到 <b>「东涌站」C 出口</b>！'
+        ],
+        address: '香港大屿山东涌达东路20号 东荟城名店仓 (Citygate Outlets)',
+        hours: '10:00 – 22:00（B2/B3 行李寄存柜 08:00–23:00，大型柜首6小时HK$40）',
+        tips: [
+          '① 先去 B2/B3 层或缆车站旁存箱解放双手！然后直冲 L2 宝藏层（断码最快）：L2 202 始祖鸟 Arc\'teryx → L2 261-262 Burberry → L2 227 Polo Ralph Lauren（最火常排队）→ 同层 Bally/Coach/MK/I.T/Maje/Sandro。',
+          '② 再下 G/F & L1 扫运动鞋墙：G02 Nike Factory Outlet（两件折上折）→ Salomon / New Balance / Adidas / Columbia。',
+          '③ 2026圣诞福利+吃喝：微信搜「CLUB CG」领会员，12.1–12.27 满额换 Venchi 巧克力礼盒！午饭吃 Shake Shack / Blue Bottle / 大食代，别错过今天周日广场限定的 Bunny Churros 奶酱脆条！（注：场内无雅诗兰黛单店，别白找）'
+        ],
+        gmapQuery: '東薈城名店倉 東涌達東路20號',
+        gmapMode: 'transit',
+        taxiZh: '大嶼山東涌達東路20號\n東薈城名店倉',
+        taxiSub: '港鐵東涌站 C 出口'
+      },
+      {
+        id: 'd3-6',
+        time: '17:45 → 18:40',
+        name: '🚌 东荟城直接回深圳湾口岸（不回旺角·零折返！）',
+        tags: [['b-move', '直通巴 / E33+B3X']],
+        transit: [
+          '<b>方案1（跨境直通巴·约45分最省心）：</b>到 <b>东荟城北面停车场 / 昂坪360缆车站旁</b> 乘 <b>环岛中港通 / 永东巴士「东荟城 → 深圳湾口岸」</b>（约每小时1班，如 16:45/17:45/18:45，末班约 20:45–21:15，周日上午先在微信小程序买好票！）。',
+          '<b>方案2（平价公交走屯赤隧道·无直通巴票兜底）：</b>东荟城旁 <b>「东涌市中心」巴士总站</b> 乘 <b>龙运巴士 E33 号</b>（往屯门市中心方向，HK$12.4，经屯赤隧道仅 20–30 分钟）到 <b>「屯门市中心」</b> → 同站转 <b>城巴 B3X 号</b>（往深圳湾口岸方向，HK$16.5，5–15分一班，15分钟到口岸）。',
+          '<b>方案3（港铁+B2P兜底）：</b><b>「东涌站」</b> 乘 <b>东涌线（橙线·往香港方向）坐 4 站</b>（欣澳→青衣→荔景→南昌）到 <b>「南昌站」</b> → 换 <b>屯马线（棕线·往屯门方向）坐 6 站</b>（美孚→荃湾西→锦上路→元朗→朗屏→天水围）到 <b>「天水围站」</b> → 转 <b>屿巴 B2P 号</b>（1站 HK$11.3）到口岸。'
+        ],
+        address: '东涌东荟城北面停车场 / 东涌市中心巴士总站',
+        hours: '直通巴末班约 20:45–21:15 · 深圳湾口岸通关至 24:00',
+        tips: [
+          '过关提示：老婆的 iPhone 18 Pro Max 拆掉塑封外盒当自用手机携带；在东荟城买的衣服鞋子可拆掉多余大纸袋/剪吊牌装行李箱，留好购物小票。'
+        ],
+        gmapQuery: '東薈城北面停車場 東涌達東路20號',
+        gmapMode: 'walking',
+        taxiZh: '深圳灣口岸',
+        taxiSub: '過關返深圳'
+      },
+      {
+        id: 'd3-7',
+        time: '18:45 → 21:00',
+        name: '🚗 深圳湾口岸 → 步行过马路取车 → 自驾回广州',
+        tags: [['b-move', '步行过马路取车']],
+        transit: '过关后出旅检大楼<b>直接步行过马路</b>（约 <b>5–10 分钟</b>）即可回到深圳人才公园二期停车场（71号车位附近）取车返穗。',
+        address: '深圳市南山区科苑南路3329号 深圳人才公园二期停车场（71号车位附近）',
+        hours: '扫码缴停车费后自驾返穗（车程约1.5–2小时，约20:30–21:00到家）',
+        tips: [
+          '上车前检查后备箱战利品与相机包，核对车辆状况后开心回广州！'
+        ],
+        gmapQuery: '深圳人才公園二期停車場 科苑南路3329號',
+        gmapMode: 'walking',
+        amapKeyword: '深圳人才公园二期停车场'
+      }
+    ]
+  };
+
+  var DEFAULT_SHOP = [
+    { id: 's1', name: 'iPhone 18 Pro Max (老婆)', done: false, price: '' },
+    { id: 's2', name: 'Maison Margiela 慵懒周末香水', done: false, price: '' },
+    { id: 's3', name: '低价大牌包（TWIST / ISA / BRAND OFF）', done: false, price: '' },
+    { id: 's4', name: '平价药妆（龙丰家乐坊 / 金英 / 龙城）', done: false, price: '' },
+    { id: 's5', name: '嘉多娜饼屋 布甸包/吐司', done: false, price: '' },
+    { id: 's6', name: '深水埗复古 CCD / 胶片相机', done: false, price: '' },
+    { id: 's7', name: '东荟城（始祖鸟/Burberry/Polo/Nike）', done: false, price: '' },
+    { id: 's8', name: '工展会/奇趣饼家/珍妮曲奇 伴手礼', done: false, price: '' }
+  ];
+
+  // ===== 3. URL 工具与辅助函数 =====
+  function buildGmapDir(dest, mode) {
+    return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dest) + '&travelmode=' + encodeURIComponent(mode || 'transit');
+  }
+
+  function buildAmap(keyword) {
+    return 'https://uri.amap.com/search?keyword=' + encodeURIComponent(keyword) + '&city=shenzhen';
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // ===== 4. 渲染出发前清单 =====
+  function renderPreChecklist() {
+    var state = safeGet('hk_pre_done', {});
+    var box = document.getElementById('preChecklist');
+    var html = '';
+    for (var i = 0; i < PRE_TODOS.length; i++) {
+      var item = PRE_TODOS[i];
+      var checked = !!state[item.id];
+      html += '<label class="todo-item">' +
+        '<input type="checkbox" ' + (checked ? 'checked' : '') + ' onchange="togglePre(\'' + item.id + '\', this.checked)">' +
+        '<span class="todo-body ' + (checked ? 'done-text' : '') + '">' + escapeHtml(item.text) + '</span>' +
+      '</label>';
+    }
+    box.innerHTML = html;
+  }
+
+  window.togglePre = function(id, val) {
+    var state = safeGet('hk_pre_done', {});
+    state[id] = val;
+    safeSet('hk_pre_done', state);
+    renderPreChecklist();
+  };
+
+  // ===== 5. 渲染每日站点卡片 =====
+  function renderDays() {
+    var doneMap = safeGet('hk_stops_done', {});
+    var total = 0;
+    var done = 0;
+    var keys = ['d1', 'd2', 'd3'];
+    for (var k = 0; k < keys.length; k++) {
+      var dayKey = keys[k];
+      var list = DAYS[dayKey];
+      var html = '';
+      for (var i = 0; i < list.length; i++) {
+        var s = list[i];
+        total++;
+        var isDone = !!doneMap[s.id];
+        if (isDone) done++;
+
+        var tagsHtml = '<span class="badge b-time">' + escapeHtml(s.time) + '</span>';
+        for (var t = 0; t < s.tags.length; t++) {
+          tagsHtml += '<span class="badge ' + s.tags[t][0] + '">' + escapeHtml(s.tags[t][1]) + '</span>';
+        }
+
+        var tipsHtml = '';
+        if (s.tips && s.tips.length) {
+          tipsHtml = '<div class="stop-tips"><strong>💡 攻略 &amp; 避坑：</strong><ul>';
+          for (var j = 0; j < s.tips.length; j++) {
+            tipsHtml += '<li>' + escapeHtml(s.tips[j]) + '</li>';
+          }
+          tipsHtml += '</ul></div>';
+        }
+
+        var btnsHtml = '<a class="btn btn-gmap" target="_blank" rel="noopener" href="' + buildGmapDir(s.gmapQuery, s.gmapMode) + '">🗺️ Google导航</a>';
+        if (s.amapKeyword) {
+          btnsHtml += '<a class="btn btn-amap" target="_blank" rel="noopener" href="' + buildAmap(s.amapKeyword) + '">高德导航</a>';
+        }
+        if (s.phone) {
+          btnsHtml += '<a class="btn btn-outline" href="tel:' + escapeHtml(s.phone) + '">📞 电话订座免排</a>';
+        }
+        if (s.taxiZh) {
+          btnsHtml += '<button class="btn btn-taxi" type="button" data-zh="' + escapeHtml(s.taxiZh) + '" data-sub="' + escapeHtml(s.taxiSub || '') + '" onclick="openTaxiFromBtn(this)">🚕 给司机看</button>';
+        }
+        btnsHtml += '<button class="btn btn-copy" type="button" data-addr="' + escapeHtml(s.address) + '" onclick="copyAddrBtn(this)">复制地址</button>';
+
+        var transitHtml = '';
+        if (Array.isArray(s.transit)) {
+          for (var m = 0; m < s.transit.length; m++) {
+            transitHtml += '<div class="transit-line">' + s.transit[m] + '</div>';
+          }
+        } else {
+          transitHtml = '<div class="transit-line"><b>怎么去：</b>' + s.transit + '</div>';
+        }
+
+        html += '<article class="stop-card ' + (isDone ? 'is-done' : '') + '" id="card-' + s.id + '">' +
+          '<div class="stop-top">' +
+            '<div class="stop-tags">' + tagsHtml + '</div>' +
+            '<label class="check-label"><input type="checkbox" ' + (isDone ? 'checked' : '') + ' onchange="toggleStop(\'' + s.id + '\', this.checked)">已打卡</label>' +
+          '</div>' +
+          '<h3 class="stop-name">' + escapeHtml(s.name) + '</h3>' +
+          '<div class="transit-box">' + transitHtml + '</div>' +
+          '<div class="info-row"><span class="info-lbl">📍 地址：</span><span>' + escapeHtml(s.address) + '</span></div>' +
+          '<div class="info-row"><span class="info-lbl">🕒 时间：</span><span>' + escapeHtml(s.hours) + '</span></div>' +
+          tipsHtml +
+          '<div class="btn-row">' + btnsHtml + '</div>' +
+        '</article>';
+      }
+      document.getElementById('list-' + dayKey).innerHTML = html;
+    }
+    document.getElementById('doneCount').textContent = done;
+    document.getElementById('totalCount').textContent = total;
+  }
+
+  window.toggleStop = function(id, val) {
+    var doneMap = safeGet('hk_stops_done', {});
+    doneMap[id] = val;
+    safeSet('hk_stops_done', doneMap);
+    renderDays();
+  };
+
+  // ===== 6. 购物清单 & 记账 =====
+  function renderShopList() {
+    var items = safeGet('hk_shop_items', DEFAULT_SHOP);
+    var rate = parseFloat(document.getElementById('fxRate').value) || 0.852;
+    var box = document.getElementById('shopList');
+    var sumHkd = 0;
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      var p = parseFloat(it.price);
+      if (!isNaN(p) && p > 0) sumHkd += p;
+      html += '<div class="shop-row">' +
+        '<input type="checkbox" style="width:19px;height:19px;accent-color:var(--accent);" ' + (it.done ? 'checked' : '') + ' onchange="toggleShop(' + i + ', this.checked)">' +
+        '<span class="todo-body ' + (it.done ? 'done-text' : '') + '">' + escapeHtml(it.name) + '</span>' +
+        '<input class="shop-input-price" type="number" inputmode="decimal" placeholder="HK$" value="' + escapeHtml(it.price || '') + '" oninput="setShopPrice(' + i + ', this.value)">' +
+        '<button class="del-btn" type="button" title="删除" onclick="delShopItem(' + i + ')">✕</button>' +
+      '</div>';
+    }
+    box.innerHTML = html;
+    document.getElementById('shopSumHkd').textContent = sumHkd.toLocaleString('en-US', { maximumFractionDigits: 1 });
+    document.getElementById('shopSumCny').textContent = (sumHkd * rate).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  }
+
+  window.toggleShop = function(idx, val) {
+    var items = safeGet('hk_shop_items', DEFAULT_SHOP);
+    if (items[idx]) items[idx].done = val;
+    safeSet('hk_shop_items', items);
+    renderShopList();
+  };
+
+  window.setShopPrice = function(idx, val) {
+    var items = safeGet('hk_shop_items', DEFAULT_SHOP);
+    if (items[idx]) items[idx].price = val;
+    safeSet('hk_shop_items', items);
+    var rate = parseFloat(document.getElementById('fxRate').value) || 0.852;
+    var sum = 0;
+    for (var i = 0; i < items.length; i++) {
+      var p = parseFloat(items[i].price);
+      if (!isNaN(p) && p > 0) sum += p;
+    }
+    document.getElementById('shopSumHkd').textContent = sum.toLocaleString('en-US', { maximumFractionDigits: 1 });
+    document.getElementById('shopSumCny').textContent = (sum * rate).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  };
+
+  window.addShopItem = function(e) {
+    e.preventDefault();
+    var inp = document.getElementById('newShopName');
+    var name = inp.value.trim();
+    if (!name) return;
+    var items = safeGet('hk_shop_items', DEFAULT_SHOP);
+    items.push({ id: 's_' + Date.now(), name: name, done: false, price: '' });
+    safeSet('hk_shop_items', items);
+    inp.value = '';
+    renderShopList();
+  };
+
+  window.delShopItem = function(idx) {
+    var items = safeGet('hk_shop_items', DEFAULT_SHOP);
+    items.splice(idx, 1);
+    safeSet('hk_shop_items', items);
+    renderShopList();
+  };
+
+  // ===== 7. 汇率换算器 =====
+  function getRate() {
+    var r = parseFloat(document.getElementById('fxRate').value);
+    return (!isNaN(r) && r > 0) ? r : 0.852;
+  }
+
+  function updateAllPriceTags() {
+    var rate = getRate();
+    document.getElementById('hdrRate').textContent = rate.toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
+    var els = document.querySelectorAll('.cny-calc');
+    for (var i = 0; i < els.length; i++) {
+      var hkd = parseFloat(els[i].getAttribute('data-hkd')) || 0;
+      els[i].textContent = '¥' + Math.round(hkd * rate).toLocaleString('en-US');
+    }
+    renderShopList();
+  }
+
+  window.onRateChange = function() {
+    safeSet('hk_fx_rate', getRate());
+    window.calcFromHkd();
+    updateAllPriceTags();
+  };
+
+  window.calcFromHkd = function() {
+    var h = parseFloat(document.getElementById('hkdIn').value);
+    document.getElementById('cnyIn').value = isNaN(h) ? '' : (h * getRate()).toFixed(1);
+  };
+
+  window.calcFromCny = function() {
+    var c = parseFloat(document.getElementById('cnyIn').value);
+    document.getElementById('hkdIn').value = isNaN(c) ? '' : (c / getRate()).toFixed(1);
+  };
+
+  window.setFx = function(val) {
+    document.getElementById('hkdIn').value = val;
+    window.calcFromHkd();
+  };
+
+  // ===== 8. Tab 切换 =====
+  window.switchTab = function(tabId, btnEl) {
+    var views = document.querySelectorAll('.view');
+    for (var i = 0; i < views.length; i++) views[i].classList.remove('active');
+    var btns = document.querySelectorAll('.tab-btn');
+    for (var j = 0; j < btns.length; j++) btns[j].classList.remove('active');
+    var target = document.getElementById('tab-' + tabId);
+    if (target) target.classList.add('active');
+    if (btnEl) {
+      btnEl.classList.add('active');
+      if (btnEl.scrollIntoView) {
+        btnEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.jumpToTab = function(tabId) {
+    var btn = document.querySelector('.tab-btn[data-tab="' + tabId + '"]');
+    window.switchTab(tabId, btn);
+  };
+
+  // ===== 9. 弹窗与复制、的士大字卡 =====
+  window.openHotelModal = function() {
+    document.getElementById('hotelModal').classList.add('open');
+  };
+  window.openCarModal = function() {
+    document.getElementById('carModal').classList.add('open');
+  };
+  window.closeModal = function(id) {
+    document.getElementById(id).classList.remove('open');
+  };
+
+  window.saveHotelMeta = function() {
+    var data = {
+      room: document.getElementById('hRoom').value,
+      gate: document.getElementById('hGate').value,
+      door: document.getElementById('hDoor').value
+    };
+    safeSet('hk_hotel_meta', data);
+    var sub = document.getElementById('quickHotelSub');
+    if (data.room || data.door) {
+      sub.textContent = (data.room || '旺角E1') + (data.door ? ' · 密码已存' : '');
+    } else {
+      sub.textContent = '旺角E1 · 密码/导航/大字';
+    }
+  };
+
+  window.saveCarMeta = function() {
+    var data = {
+      spot: document.getElementById('cSpot').value,
+      note: document.getElementById('cNote').value
+    };
+    safeSet('hk_car_meta', data);
+    var sub = document.getElementById('quickCarSub');
+    sub.textContent = (data.spot || '71号车位附近') + ' · 返程导航';
+  };
+
+  function loadMeta() {
+    var h = safeGet('hk_hotel_meta', { room: '', gate: '', door: '' });
+    document.getElementById('hRoom').value = h.room || '';
+    document.getElementById('hGate').value = h.gate || '';
+    document.getElementById('hDoor').value = h.door || '';
+    window.saveHotelMeta();
+
+    var c = safeGet('hk_car_meta', { spot: '71号车位附近', note: '' });
+    document.getElementById('cSpot').value = c.spot || '71号车位附近';
+    document.getElementById('cNote').value = c.note || '';
+    window.saveCarMeta();
+
+    var savedRate = safeGet('hk_fx_rate', 0.852);
+    document.getElementById('fxRate').value = savedRate;
+  }
+
+  window.showTaxi = function(zh, sub) {
+    document.getElementById('taxiZh').innerText = zh;
+    document.getElementById('taxiSub').innerText = sub || '';
+    document.getElementById('taxiMask').classList.add('open');
+  };
+
+  window.openTaxiFromBtn = function(btn) {
+    window.showTaxi(btn.getAttribute('data-zh'), btn.getAttribute('data-sub'));
+  };
+
+  window.closeTaxi = function() {
+    document.getElementById('taxiMask').classList.remove('open');
+  };
+
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {
+      t.classList.remove('show');
+    }, 2000);
+  }
+
+  window.copyText = function(txt, msg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function() {
+        showToast(msg || '已复制');
+      }, function() {
+        fallbackCopy(txt, msg);
+      });
+    } else {
+      fallbackCopy(txt, msg);
+    }
+  };
+
+  function fallbackCopy(txt, msg) {
+    var ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.setAttribute('readonly', '');
+    ta.contentEditable = true;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    ta.style.top = '0';
+    ta.style.fontSize = '16px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    var range = document.createRange();
+    range.selectNodeContents(ta);
+    var sel = window.getSelection();
+    if (sel) {
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+    ta.setSelectionRange(0, 999999);
+    try {
+      var ok = document.execCommand('copy');
+      showToast(ok ? (msg || '已复制') : '请长按手动复制');
+    } catch (e) {
+      showToast('请长按手动复制');
+    }
+    if (sel) sel.removeAllRanges();
+    document.body.removeChild(ta);
+  }
+
+  window.copyAddrBtn = function(btn) {
+    window.copyText(btn.getAttribute('data-addr'), '已复制地址');
+  };
+
+  window.openWapModal = function() {
+    initWapInfo();
+    document.getElementById('wapModal').classList.add('open');
+  };
+
+  window.copyWapUrl = function() {
+    window.copyText(window.location.href, '已复制当前访问网址');
+  };
+
+  function initWapInfo() {
+    var box = document.getElementById('wapStatusBox');
+    var row = document.getElementById('wapActionRow');
+    var copyBtn = document.getElementById('wapCopyBtn');
+    var dlBtn = document.getElementById('wapDownloadBtn');
+    if (!box || !row) return;
+    var proto = window.location.protocol;
+    if (proto === 'http:' || proto === 'https:') {
+      var url = window.location.href;
+      var isLan = (window.location.port === '8765');
+      box.innerHTML = '<strong>🌐 ' + (isLan ? '当前为局域网 WAP 访问：' : '当前为公网手机网页 (PWA)：') + '</strong><br>' +
+        '<code style="word-break:break-all;font-size:12.5px;">' + escapeHtml(url) + '</code><br>' +
+        (isLan ? '当前走的是家里同一 Wi-Fi 局域网，出门前记得按下方说明保存！' : '首次打开后自动离线缓存！iPhone 点底部「分享 → 添加到主屏幕」，进地铁或断网也能秒开；小米可直接浏览器收藏或点下方下载离线版。');
+      row.style.display = 'flex';
+      copyBtn.style.display = 'inline-flex';
+      dlBtn.href = isLan ? '/download' : './index.html';
+      dlBtn.setAttribute('download', 'HK_Travel_1211-1213.html');
+      dlBtn.style.display = 'inline-flex';
+    } else {
+      box.innerHTML = '<strong>✅ 当前已是本地离线版：</strong><br>断网也能正常查看攻略、点开地图导航、记录打卡与换算汇率。';
+      row.style.display = 'none';
+    }
+  }
+
+  // ===== 10. 初始化 =====
+  loadMeta();
+  initWapInfo();
+  renderPreChecklist();
+  renderDays();
+  window.calcFromHkd();
+  updateAllPriceTags();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('./sw.js').catch(function() {});
+    });
+  }
+})();
+</script>
 </body>
 </html>

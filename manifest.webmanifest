@@ -1,14 +1,23 @@
 {
-  "name": "Nathan 出行",
-  "short_name": "出行",
+  "name": "香港吃喝购物 3天攻略",
+  "short_name": "香港攻略",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F5F6F8",
-  "theme_color": "#F5F6F8",
+  "background_color": "#F5F4F0",
+  "theme_color": "#1E1B18",
   "lang": "zh-CN",
   "icons": [
-    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
