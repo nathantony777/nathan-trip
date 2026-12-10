@@ -371,6 +371,228 @@
       text-overflow: ellipsis;
     }
 
+    /* 页内内置谷歌地图导航台 */
+    .map-studio {
+      background: var(--card);
+      border: 1px solid rgba(26, 115, 232, 0.24);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .map-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .map-hd-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+      min-width: 0;
+    }
+
+    .map-tools {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .map-mini-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 30px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: inherit;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .map-mini-btn.primary {
+      background: var(--gmap-soft);
+      color: var(--gmap);
+      border-color: rgba(26, 115, 232, 0.3);
+    }
+
+    .leg-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding: 2px 0 8px;
+    }
+
+    .leg-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .leg-chip {
+      flex: 0 0 auto;
+      min-height: 32px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .leg-chip.active {
+      background: var(--gmap);
+      border-color: var(--gmap);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(26, 115, 232, 0.25);
+    }
+
+    .leg-guide {
+      background: #F4F7FC;
+      border-left: 3px solid var(--gmap);
+      border-radius: 0 10px 10px 0;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #1E3A5F;
+      margin-bottom: 8px;
+    }
+
+    .m-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-right: 6px;
+      vertical-align: baseline;
+    }
+
+    .mb-all { background: var(--gmap); color: #FFFFFF; }
+    .mb-walk { background: #DCFCE7; color: #166534; }
+    .mb-mtr { background: #FEE2E2; color: #991B1B; }
+    .mb-tram { background: #CCFBF1; color: #115E59; }
+    .mb-bus { background: #FEF3C7; color: #92400E; }
+    .mb-drive { background: #E4E4E7; color: #27272A; }
+
+    .leg-ctrl {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .leg-nav-btn {
+      min-height: 30px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--text-2);
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: inherit;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .leg-nav-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 2px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .mode-btn {
+      min-height: 26px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 11.5px;
+      font-weight: 600;
+      font-family: inherit;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .mode-btn.active {
+      background: #FFFFFF;
+      color: var(--gmap);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .map-frame-wrap {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #EAECEF;
+      transition: height 0.2s ease;
+    }
+
+    .map-frame-wrap.expanded {
+      height: 460px;
+    }
+
+    .map-loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      color: var(--text-3);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .map-iframe {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .map-app-bar {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     /* 站点卡片 */
     .stop-card {
       background: var(--card);
@@ -546,6 +768,12 @@
       background: #FFFFFF;
       color: var(--accent);
       border-color: rgba(196, 39, 45, 0.35);
+    }
+
+    .btn-inmap {
+      background: var(--gmap-soft);
+      color: var(--gmap);
+      border-color: rgba(26, 115, 232, 0.28);
     }
 
     /* 勾选列表（出发前清单 & 购物清单） */
@@ -1048,48 +1276,42 @@
 
   <!-- ================= TAB 2: D1 ================= -->
   <main id="tab-d1" class="view">
-    <div class="route-banner">
-      <div class="route-banner-txt">
-        <strong>🗺️ Day 1 Google Maps 一键排好整天 9 站（按顺序！）</strong>
-        ① 伦敦大酒楼午饭 → ② 星星旅馆 → ③ 信和中心 → ④ 嘉多娜 → ⑤ Apple广东道 → ⑥ TWIST大牌包 → ⑦ 金英药妆 → ⑧ 天星码头 → ⑨ 红磡鸡煲皇
-        <div class="route-banner-note">点蓝色主按钮直接唤起 iPhone / 小米 Google Maps App 按顺序排好全天站点（如遇手机系统只加载前 5 站，点下方上半程/下半程）；单站坐港铁或巴士点每张卡片里的「Google导航」查实时公交。</div>
+    <section class="map-studio" id="map-studio-d1">
+      <div id="map-body-d1"></div>
+      <div class="map-app-bar">
+        <a class="btn btn-gmap" style="width:100%;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E5%80%AB%E6%95%A6%E5%A4%A7%E9%85%92%E6%A8%93%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93612%E8%99%9F&destination=%E9%9B%9E%E7%85%B2%E7%9A%87%20%E7%B4%85%E7%A3%A1%E8%95%AA%E6%B9%96%E8%A1%97123%E8%99%9F&waypoints=%E9%A6%99%E6%B8%AF%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93607%E8%99%9F%E6%96%B0%E8%88%88%E5%A4%A7%E5%BB%88%7C%E4%BF%A1%E5%92%8C%E4%B8%AD%E5%BF%83%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93582%E8%99%9F%7C%E5%98%89%E5%A4%9A%E5%A8%9C%E9%A4%85%E5%B1%8B%20%E6%B2%B9%E9%BA%BB%E5%9C%B0%E7%A2%A7%E8%A1%9754%E8%99%9F%7CApple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui%7CTWIST%20The%20Sun%20Arcade%2028%20Canton%20Road%20Tsim%20Sha%20Tsui%7C%E9%87%91%E8%8B%B1%E5%8C%96%E5%A6%9D%E8%97%A5%E6%88%BF%20%E5%B0%96%E6%B2%99%E5%92%80%E5%8E%9A%E7%A6%8F%E8%A1%9713%E8%99%9F%7C%E5%B0%96%E6%B2%99%E5%92%80%E5%A4%A9%E6%98%9F%E7%A2%BC%E9%A0%AD&travelmode=walking">🗺️ Google地图 App 一键排好 Day 1 全部9站</a>
+        <div class="route-sub-row">
+          <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E5%80%AB%E6%95%A6%E5%A4%A7%E9%85%92%E6%A8%93%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93612%E8%99%9F&destination=Apple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui&waypoints=%E9%A6%99%E6%B8%AF%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93607%E8%99%9F%E6%96%B0%E8%88%88%E5%A4%A7%E5%BB%88%7C%E4%BF%A1%E5%92%8C%E4%B8%AD%E5%BF%83%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93582%E8%99%9F%7C%E5%98%89%E5%A4%9A%E5%A8%9C%E9%A4%85%E5%B1%8B%20%E6%B2%B9%E9%BA%BB%E5%9C%B0%E7%A2%A7%E8%A1%9754%E8%99%9F&travelmode=walking">①→⑤ 上半程·到Apple</a>
+          <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=Apple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui&destination=%E9%9B%9E%E7%85%B2%E7%9A%87%20%E7%B4%85%E7%A3%A1%E8%95%AA%E6%B9%96%E8%A1%97123%E8%99%9F&waypoints=TWIST%20The%20Sun%20Arcade%2028%20Canton%20Road%20Tsim%20Sha%20Tsui%7C%E9%87%91%E8%8B%B1%E5%8C%96%E5%A6%9D%E8%97%A5%E6%88%BF%20%E5%B0%96%E6%B2%99%E5%92%80%E5%8E%9A%E7%A6%8F%E8%A1%9713%E8%99%9F%7C%E5%B0%96%E6%B2%99%E5%92%80%E5%A4%A9%E6%98%9F%E7%A2%BC%E9%A0%AD&travelmode=walking">⑤→⑨ 下半程·到鸡煲皇</a>
+        </div>
       </div>
-      <a class="btn btn-gmap" style="width:100%;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E5%80%AB%E6%95%A6%E5%A4%A7%E9%85%92%E6%A8%93%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93612%E8%99%9F&destination=%E9%9B%9E%E7%85%B2%E7%9A%87%20%E7%B4%85%E7%A3%A1%E8%95%AA%E6%B9%96%E8%A1%97123%E8%99%9F&waypoints=%E9%A6%99%E6%B8%AF%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93607%E8%99%9F%E6%96%B0%E8%88%88%E5%A4%A7%E5%BB%88%7C%E4%BF%A1%E5%92%8C%E4%B8%AD%E5%BF%83%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93582%E8%99%9F%7C%E5%98%89%E5%A4%9A%E5%A8%9C%E9%A4%85%E5%B1%8B%20%E6%B2%B9%E9%BA%BB%E5%9C%B0%E7%A2%A7%E8%A1%9754%E8%99%9F%7CApple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui%7CTWIST%20The%20Sun%20Arcade%2028%20Canton%20Road%20Tsim%20Sha%20Tsui%7C%E9%87%91%E8%8B%B1%E5%8C%96%E5%A6%9D%E8%97%A5%E6%88%BF%20%E5%B0%96%E6%B2%99%E5%92%80%E5%8E%9A%E7%A6%8F%E8%A1%9713%E8%99%9F%7C%E5%B0%96%E6%B2%99%E5%92%80%E5%A4%A9%E6%98%9F%E7%A2%BC%E9%A0%AD&travelmode=walking">🗺️ Google地图一键排好 Day 1 全部9站</a>
-      <div class="route-sub-row">
-        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E5%80%AB%E6%95%A6%E5%A4%A7%E9%85%92%E6%A8%93%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93612%E8%99%9F&destination=Apple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui&waypoints=%E9%A6%99%E6%B8%AF%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93607%E8%99%9F%E6%96%B0%E8%88%88%E5%A4%A7%E5%BB%88%7C%E4%BF%A1%E5%92%8C%E4%B8%AD%E5%BF%83%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93582%E8%99%9F%7C%E5%98%89%E5%A4%9A%E5%A8%9C%E9%A4%85%E5%B1%8B%20%E6%B2%B9%E9%BA%BB%E5%9C%B0%E7%A2%A7%E8%A1%9754%E8%99%9F&travelmode=walking">①→⑤ 上半程·到Apple</a>
-        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=Apple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui&destination=%E9%9B%9E%E7%85%B2%E7%9A%87%20%E7%B4%85%E7%A3%A1%E8%95%AA%E6%B9%96%E8%A1%97123%E8%99%9F&waypoints=TWIST%20The%20Sun%20Arcade%2028%20Canton%20Road%20Tsim%20Sha%20Tsui%7C%E9%87%91%E8%8B%B1%E5%8C%96%E5%A6%9D%E8%97%A5%E6%88%BF%20%E5%B0%96%E6%B2%99%E5%92%80%E5%8E%9A%E7%A6%8F%E8%A1%9713%E8%99%9F%7C%E5%B0%96%E6%B2%99%E5%92%80%E5%A4%A9%E6%98%9F%E7%A2%BC%E9%A0%AD&travelmode=walking">⑤→⑨ 下半程·到鸡煲皇</a>
-      </div>
-    </div>
+    </section>
     <div id="list-d1"></div>
   </main>
 
   <!-- ================= TAB 3: D2 ================= -->
   <main id="tab-d2" class="view">
-    <div class="route-banner">
-      <div class="route-banner-txt">
-        <strong>🗺️ Day 2 Google Maps 一键排好整天 8 站（按顺序！）</strong>
-        ① 义顺牛奶早餐 → ② 中环置地/IFC → ③ 大馆古迹 → ④ 湾仔Kin Kao → ⑤ 铜锣湾SOGO → ⑥ BRAND OFF旗舰 → ⑦ 维园工展会 → ⑧ 华姐清汤腩
-        <div class="route-banner-note">点蓝色主按钮直接唤起 iPhone / 小米 Google Maps App 按顺序排好全天站点（如遇手机系统只加载前 5 站，点下方上半程/下半程）；单站坐港铁或叮叮车点卡片里的「Google导航」。</div>
+    <section class="map-studio" id="map-studio-d2">
+      <div id="map-body-d2"></div>
+      <div class="map-app-bar">
+        <a class="btn btn-gmap" style="width:100%;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E6%B8%AF%E6%BE%B3%E7%BE%A9%E9%A0%86%E7%89%9B%E5%A5%B6%E5%85%AC%E5%8F%B8%20%E4%BD%90%E6%95%A6%E5%BA%87%E5%88%A9%E9%87%91%E8%A1%9763%E8%99%9F&destination=%E8%8F%AF%E5%A7%90%E6%B8%85%E6%B9%AF%E8%85%A9%20%E5%A4%A9%E5%90%8E%E9%9B%BB%E6%B0%A3%E9%81%9313%E8%99%9F&waypoints=LANDMARK%20Central%20Hong%20Kong%7C%E5%A4%A7%E9%A4%A8%20Tai%20Kwun%2010%20Hollywood%20Road%20Central%7CKin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai%7CSOGO%20Causeway%20Bay%20555%20Hennessy%20Road%7CBRAND%20OFF%208%20Kai%20Chiu%20Road%20Causeway%20Bay%7C%E7%B6%AD%E5%A4%9A%E5%88%A9%E4%BA%9E%E5%85%AC%E5%9C%92%20%E9%8A%85%E9%91%BC%E7%81%A3%E8%88%88%E7%99%BC%E8%A1%971%E8%99%9F&travelmode=walking">🗺️ Google地图 App 一键排好 Day 2 全部8站</a>
+        <div class="route-sub-row">
+          <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E6%B8%AF%E6%BE%B3%E7%BE%A9%E9%A0%86%E7%89%9B%E5%A5%B6%E5%85%AC%E5%8F%B8%20%E4%BD%90%E6%95%A6%E5%BA%87%E5%88%A9%E9%87%91%E8%A1%9763%E8%99%9F&destination=Kin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai&waypoints=LANDMARK%20Central%20Hong%20Kong%7C%E5%A4%A7%E9%A4%A8%20Tai%20Kwun%2010%20Hollywood%20Road%20Central&travelmode=walking">①→④ 上半程·到湾仔</a>
+          <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=Kin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai&destination=%E8%8F%AF%E5%A7%90%E6%B8%85%E6%B9%AF%E8%85%A9%20%E5%A4%A9%E5%90%8E%E9%9B%BB%E6%B0%A3%E9%81%9313%E8%99%9F&waypoints=SOGO%20Causeway%20Bay%20555%20Hennessy%20Road%7CBRAND%20OFF%208%20Kai%20Chiu%20Road%20Causeway%20Bay%7C%E7%B6%AD%E5%A4%9A%E5%88%A9%E4%BA%9E%E5%85%AC%E5%9C%92%20%E9%8A%85%E9%91%BC%E7%81%A3%E8%88%88%E7%99%BC%E8%A1%971%E8%99%9F&travelmode=walking">④→⑧ 下半程·到华姐</a>
+        </div>
       </div>
-      <a class="btn btn-gmap" style="width:100%;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E6%B8%AF%E6%BE%B3%E7%BE%A9%E9%A0%86%E7%89%9B%E5%A5%B6%E5%85%AC%E5%8F%B8%20%E4%BD%90%E6%95%A6%E5%BA%87%E5%88%A9%E9%87%91%E8%A1%9763%E8%99%9F&destination=%E8%8F%AF%E5%A7%90%E6%B8%85%E6%B9%AF%E8%85%A9%20%E5%A4%A9%E5%90%8E%E9%9B%BB%E6%B0%A3%E9%81%9313%E8%99%9F&waypoints=LANDMARK%20Central%20Hong%20Kong%7C%E5%A4%A7%E9%A4%A8%20Tai%20Kwun%2010%20Hollywood%20Road%20Central%7CKin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai%7CSOGO%20Causeway%20Bay%20555%20Hennessy%20Road%7CBRAND%20OFF%208%20Kai%20Chiu%20Road%20Causeway%20Bay%7C%E7%B6%AD%E5%A4%9A%E5%88%A9%E4%BA%9E%E5%85%AC%E5%9C%92%20%E9%8A%85%E9%91%BC%E7%81%A3%E8%88%88%E7%99%BC%E8%A1%971%E8%99%9F&travelmode=walking">🗺️ Google地图一键排好 Day 2 全部8站</a>
-      <div class="route-sub-row">
-        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E6%B8%AF%E6%BE%B3%E7%BE%A9%E9%A0%86%E7%89%9B%E5%A5%B6%E5%85%AC%E5%8F%B8%20%E4%BD%90%E6%95%A6%E5%BA%87%E5%88%A9%E9%87%91%E8%A1%9763%E8%99%9F&destination=Kin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai&waypoints=LANDMARK%20Central%20Hong%20Kong%7C%E5%A4%A7%E9%A4%A8%20Tai%20Kwun%2010%20Hollywood%20Road%20Central&travelmode=walking">①→④ 上半程·到湾仔</a>
-        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=Kin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai&destination=%E8%8F%AF%E5%A7%90%E6%B8%85%E6%B9%AF%E8%85%A9%20%E5%A4%A9%E5%90%8E%E9%9B%BB%E6%B0%A3%E9%81%9313%E8%99%9F&waypoints=SOGO%20Causeway%20Bay%20555%20Hennessy%20Road%7CBRAND%20OFF%208%20Kai%20Chiu%20Road%20Causeway%20Bay%7C%E7%B6%AD%E5%A4%9A%E5%88%A9%E4%BA%9E%E5%85%AC%E5%9C%92%20%E9%8A%85%E9%91%BC%E7%81%A3%E8%88%88%E7%99%BC%E8%A1%971%E8%99%9F&travelmode=walking">④→⑧ 下半程·到华姐</a>
-      </div>
-    </div>
+    </section>
     <div id="list-d2"></div>
   </main>
 
   <!-- ================= TAB 4: D3 ================= -->
   <main id="tab-d3" class="view">
-    <div class="route-banner">
-      <div class="route-banner-txt">
-        <strong>🗺️ Day 3 Google Maps 一键排好整天 5 站（按顺序！）</strong>
-        ① 旺角金鱼街 → ② 合益泰(深水埗) → ③ 情迷相机 → ④ 福华相机 → ⑤ 东荟城名店仓(直回深圳湾)
-        <div class="route-banner-note">共 5 站直接走 Google Maps 跨端多点标准链接，iPhone / 小米一键全收不截断；跨区坐港铁/大巴点每张卡片里的「Google导航」看实时换乘。</div>
+    <section class="map-studio" id="map-studio-d3">
+      <div id="map-body-d3"></div>
+      <div class="map-app-bar">
+        <a class="btn btn-gmap" style="width:100%;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E9%87%91%E9%AD%9A%E8%A1%97%20%E6%97%BA%E8%A7%92%E9%80%9A%E8%8F%9C%E8%A1%97%E5%8C%97%E6%AE%B5&destination=%E6%9D%B1%E8%96%88%E5%9F%8E%E5%90%8D%E5%BA%97%E5%80%89%20%E6%9D%B1%E6%B6%8C%E9%81%94%E6%9D%B1%E8%B7%AF20%E8%99%9F&waypoints=%E5%90%88%E7%9B%8A%E6%B3%B0%E5%B0%8F%E9%A3%9F%20%E6%B7%B1%E6%B0%B4%E5%9F%97%E6%A1%82%E6%9E%97%E8%A1%97121%E8%99%9F%7C%E6%83%85%E8%BF%B7%E7%9B%B8%E6%A9%9F%20%E6%B7%B1%E6%B0%B4%E5%9F%97%E9%B4%A8%E5%AF%AE%E8%A1%97235A%E8%99%9F%7C%E7%A6%8F%E8%8F%AF%E7%9B%B8%E6%A9%9F%20%E6%B7%B1%E6%B0%B4%E5%9F%97%E7%A6%8F%E8%8F%AF%E8%A1%9774%E8%99%9F&travelmode=walking">🗺️ Google地图 App 一键排好 Day 3 全部5站</a>
       </div>
-      <a class="btn btn-gmap" style="width:100%;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E9%87%91%E9%AD%9A%E8%A1%97%20%E6%97%BA%E8%A7%92%E9%80%9A%E8%8F%9C%E8%A1%97%E5%8C%97%E6%AE%B5&destination=%E6%9D%B1%E8%96%88%E5%9F%8E%E5%90%8D%E5%BA%97%E5%80%89%20%E6%9D%B1%E6%B6%8C%E9%81%94%E6%9D%B1%E8%B7%AF20%E8%99%9F&waypoints=%E5%90%88%E7%9B%8A%E6%B3%B0%E5%B0%8F%E9%A3%9F%20%E6%B7%B1%E6%B0%B4%E5%9F%97%E6%A1%82%E6%9E%97%E8%A1%97121%E8%99%9F%7C%E6%83%85%E8%BF%B7%E7%9B%B8%E6%A9%9F%20%E6%B7%B1%E6%B0%B4%E5%9F%97%E9%B4%A8%E5%AF%AE%E8%A1%97235A%E8%99%9F%7C%E7%A6%8F%E8%8F%AF%E7%9B%B8%E6%A9%9F%20%E6%B7%B1%E6%B0%B4%E5%9F%97%E7%A6%8F%E8%8F%AF%E8%A1%9774%E8%99%9F&travelmode=walking">🗺️ Google地图一键排好 Day 3 全部5站</a>
-    </div>
+    </section>
     <div id="list-d3"></div>
   </main>
 
@@ -2016,6 +2238,7 @@
         }
 
         var btnsHtml = '<a class="btn btn-gmap" target="_blank" rel="noopener" href="' + buildGmapDir(s.gmapQuery, s.gmapMode) + '">🗺️ Google导航</a>';
+        btnsHtml += '<button class="btn btn-inmap" type="button" onclick="focusCardOnMap(\'' + dayKey + '\',\'' + s.id + '\')">📍 页内地图</button>';
         if (s.amapKeyword) {
           btnsHtml += '<a class="btn btn-amap" target="_blank" rel="noopener" href="' + buildAmap(s.amapKeyword) + '">高德导航</a>';
         }
@@ -2176,6 +2399,9 @@
       if (btnEl.scrollIntoView) {
         btnEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       }
+    }
+    if (tabId === 'd1' || tabId === 'd2' || tabId === 'd3') {
+      ensureMapLoaded(tabId);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -2340,9 +2566,268 @@
     }
   }
 
-  // ===== 10. 初始化 =====
+  // ===== 10. 页内内置谷歌实景地图（分天 + 逐段步行/港铁切换） =====
+  var MAP_ROUTES = {
+    d1: {
+      title: 'Day 1 页内谷歌路线图（12.11 五）',
+      overviewStops: [
+        '倫敦大酒樓 旺角彌敦道612號',
+        '香港旺角彌敦道607號新興大廈',
+        '信和中心 旺角彌敦道582號',
+        '嘉多娜餅屋 油麻地碧街54號',
+        'Apple Canton Road 100 Canton Road Tsim Sha Tsui',
+        'TWIST The Sun Arcade 28 Canton Road Tsim Sha Tsui',
+        '金英化妝藥房 尖沙咀厚福街13號',
+        '尖沙咀天星碼頭',
+        '雞煲皇 香港紅磡蕪湖街123號'
+      ],
+      overviewGuide: 'Day 1 香港市区全部 9 站总览（按先后顺序连线）：旺角 → 油麻地 → 尖沙咀 → 红磡。横滑点上方分段胶囊，直接查看每段步行/港铁精细路线！',
+      legs: [
+        { cardId: 'd1-1', short: '① 广州→人才公园', badge: '🚗 自驾', cls: 'mb-drive', mode: 'd', from: '广州天河', to: '深圳人才公园二期停车场 科苑南路3329号', guide: '广深沿江/广深高速约1.5–2小时，免预约直接停71号车位附近' },
+        { cardId: 'd1-2', short: '② 停车→深圳湾', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '深圳人才公园二期停车场 科苑南路3329号', to: '深圳湾口岸', guide: '出停车场直接步行过马路即进深圳湾口岸旅检大楼（5–10分钟）' },
+        { cardId: 'd1-3', short: '③ 口岸→旺角', badge: '🚌 口岸巴', cls: 'mb-bus', mode: 'r', from: '深圳灣口岸', to: '旺角上海街525號東海閣', guide: '环岛中港通直达旺角朗豪坊（45–60分，¥55）；或B2P坐1站天水围转屯马线+荃湾线' },
+        { cardId: 'd1-4', short: '④ 朗豪坊→午饭', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '旺角上海街525號東海閣', to: '倫敦大酒樓 旺角彌敦道612號', guide: '下直通巴向东走4分钟到弥敦道612号伦敦大酒楼（2/3楼推车点心，14点少排队）' },
+        { cardId: 'd1-5', short: '⑤ 午饭→旅馆', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '倫敦大酒樓 旺角彌敦道612號', to: '香港旺角彌敦道607號新興大廈', guide: '过弥敦道斜对面走2分钟即到新兴大厦（旺角站E1出口旁）办入住' },
+        { cardId: 'd1-6', short: '⑥ 旅馆→信和', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '香港旺角彌敦道607號新興大廈', to: '信和中心 旺角彌敦道582號', guide: '沿弥敦道往南直走3分钟即到信和中心（顺逛星际城市/旺角道天桥）' },
+        { cardId: 'd1-7', short: '⑦ 信和→嘉多娜', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '信和中心 旺角彌敦道582號', to: '嘉多娜餅屋 油麻地碧街54號', guide: '沿弥敦道继续往南走4分钟转入碧街54号（约16:00/16:30布甸包出炉）' },
+        { cardId: 'd1-8', short: '⑧ 嘉多娜→Apple', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '嘉多娜餅屋 油麻地碧街54號', to: 'Apple Canton Road 100 Canton Road Tsim Sha Tsui', guide: '走2分进「油麻地站 A1口」→ 荃湾线（红线·往中环）坐2站到「尖沙咀站 A1口」→ 走5分钟到广东道100号（旁有马吉拉/TWIST/ISA）' },
+        { cardId: 'd1-9', short: '⑨ Apple→金英', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: 'TWIST The Sun Arcade 28 Canton Road Tsim Sha Tsui', to: '金英化妝藥房 尖沙咀厚福街13號', guide: '广东道逛完TWIST/海港城，沿北京道/加拿分道走6–8分钟到厚福街13号金英（顺逛iSQUARE BRAND OFF/龙城）' },
+        { cardId: 'd1-10', short: '⑩ 金英→天星码头', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '金英化妝藥房 尖沙咀厚福街13號', to: '尖沙咀天星碼頭', guide: '往南走8分钟到维港钟楼 & 天星码头，拍维港圣诞夜景与极光汇演' },
+        { cardId: 'd1-11', short: '⑪ 尖东→鸡煲皇', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '尖沙咀天星碼頭', to: '雞煲皇 香港紅磡蕪湖街123號', guide: '进「尖东站」乘 屯马线（棕线·往乌溪沙）坐1站到「红磡站」（HK$5）→ 出站步行5–8分钟到芜湖街123号' },
+        { cardId: 'd1-11', short: '⑫ 鸡煲皇→回旅馆', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '雞煲皇 香港紅磡蕪湖街123號', to: '香港旺角彌敦道607號新興大廈', guide: '走6分钟到「黄埔站 B口」→ 观塘线（绿线·往调景岭）坐3站免换乘直达「旺角站 E1口」（HK$5.5）回旅馆，楼下2分钟逛家乐坊龙丰！' }
+      ]
+    },
+    d2: {
+      title: 'Day 2 页内谷歌路线图（12.12 六）',
+      overviewStops: [
+        '港澳義順牛奶公司 佐敦庇利金街63號',
+        'LANDMARK Central Hong Kong',
+        '大館 Tai Kwun 10 Hollywood Road Central',
+        'Kin Kao 3 Tai Wong Street East Wan Chai',
+        'SOGO Causeway Bay 555 Hennessy Road',
+        'BRAND OFF 8 Kai Chiu Road Causeway Bay',
+        '維多利亞公園 銅鑼灣興發街1號',
+        '華姐清湯腩 天后電氣道13號'
+      ],
+      overviewGuide: 'Day 2 港岛精华全部 8 站总览：佐敦早餐 → 中环古迹 → 湾仔泰餐 → 叮叮车去铜锣湾 → 维园工展会 → 天后清汤腩。点上方分段切港铁/步行/叮叮车！',
+      legs: [
+        { cardId: 'd2-1', short: '① 旅馆→义顺早餐', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '香港旺角彌敦道607號新興大廈', to: '港澳義順牛奶公司 佐敦庇利金街63號', guide: '旺角站 E1口 乘 荃湾线（红线·往中环）坐2站到「佐敦站 C2口」（HK$5.5），走2分钟即到' },
+        { cardId: 'd2-2', short: '② 佐敦→中环置地', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '港澳義順牛奶公司 佐敦庇利金街63號', to: 'LANDMARK Central Hong Kong', guide: '佐敦站 乘 荃湾线（红线·往中环）坐3站直达「中环站 G口」（HK$12）进置地广场，天桥走5分钟连IFC' },
+        { cardId: 'd2-3', short: '③ 置地→大馆/石板街', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: 'LANDMARK Central Hong Kong', to: '大館 Tai Kwun 10 Hollywood Road Central', guide: '沿皇后大道中 → 石板街 → 半山扶梯走6分钟直达大馆（12米圣诞树 + 走3分看嘉咸街涂鸦墙）' },
+        { cardId: 'd2-4', short: '④ 大馆→湾仔Kin Kao', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '大館 Tai Kwun 10 Hollywood Road Central', to: 'Kin Kao 3 Tai Wong Street East Wan Chai', guide: '走回「中环站」乘 港岛线（蓝线·往柴湾）坐2站到「湾仔站 B2口」（HK$5），走4分钟到大王东街3号' },
+        { cardId: 'd2-5', short: '⑤ 湾仔→铜锣湾(叮叮车)', badge: '🚃 叮叮车', cls: 'mb-tram', mode: 'r', from: 'Kin Kao 3 Tai Wong Street East Wan Chai', to: 'BRAND OFF 8 Kai Chiu Road Causeway Bay', guide: '走2分到庄士敦道「柯布连道」电车站乘东行叮叮车（HK$3.3，直冲二层前排！）坐4站到「波斯富街」下，走2分到启超道BRAND OFF' },
+        { cardId: 'd2-6', short: '⑥ 铜锣湾→维园工展会', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: 'BRAND OFF 8 Kai Chiu Road Causeway Bay', to: '維多利亞公園 銅鑼灣興發街1號', guide: '沿记利佐治街/百德新街往东走6–8分钟到维多利亚公园糖街入口（19:00后免票入场！）' },
+        { cardId: 'd2-7', short: '⑦ 维园→华姐清汤腩', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '維多利亞公園 銅鑼灣興發街1號', to: '華姐清湯腩 天后電氣道13號', guide: '从维园兴发街/天后侧出口步行3分钟即到电气道13号华姐清汤腩（21点后免排）' },
+        { cardId: 'd2-7', short: '⑧ 华姐→回旺角旅馆', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '華姐清湯腩 天后電氣道13號', to: '香港旺角彌敦道607號新興大廈', guide: '走2分进「天后站」港岛线（蓝线·往坚尼地城）3站到「金钟站」→ 同站转 荃湾线（红线）4站到「旺角站 E1口」（约20分）' }
+      ]
+    },
+    d3: {
+      title: 'Day 3 页内谷歌路线图（12.13 日）',
+      overviewStops: [
+        '金魚街 旺角通菜街北段',
+        '合益泰小食 深水埗桂林街121號',
+        '情迷相機 深水埗鴨寮街235A號',
+        '福華相機 深水埗福華街74號',
+        '東薈城名店倉 東涌達東路20號'
+      ],
+      overviewGuide: 'Day 3 不走回头路全部 5 站总览：金鱼街 → 深水埗美食+淘相机 → 港铁直奔东荟城 → 直通巴回深圳湾取车。点上方分段看每段走法！',
+      legs: [
+        { cardId: 'd3-1', short: '① 旅馆→金鱼街', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '香港旺角彌敦道607號新興大廈', to: '金魚街 旺角通菜街北段', guide: '退房后沿通菜街往北步行6分钟到金鱼街打卡拍照' },
+        { cardId: 'd3-2', short: '② 金鱼街→深水埗', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '金魚街 旺角通菜街北段', to: '合益泰小食 深水埗桂林街121號', guide: '走3分进「太子站」乘 荃湾线（红线·往荃湾）坐1站到「深水埗站 C2口」（HK$5），出站走1分到合益泰排外带' },
+        { cardId: 'd3-3', short: '③ 合益泰→情迷相机', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '合益泰小食 深水埗桂林街121號', to: '情迷相機 深水埗鴨寮街235A號', guide: '转弯沿鸭寮街步行3分钟即到235A号情迷相机' },
+        { cardId: 'd3-4', short: '④ 情迷→福华相机', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '情迷相機 深水埗鴨寮街235A號', to: '福華相機 深水埗福華街74號', guide: '穿过桂林街到福华街74号，步行仅2–3分钟' },
+        { cardId: 'd3-5', short: '⑤ 深水埗→东荟城', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '福華相機 深水埗福華街74號', to: '東薈城名店倉 東涌達東路20號', guide: '「深水埗站」荃湾线（红线）坐4站到「荔景站」→ 同月台转 东涌线（橙线）坐3站到「东涌站 C口」（约30分，B2/B3先存行李）' },
+        { cardId: 'd3-6', short: '⑥ 东荟城→深圳湾', badge: '🚌 口岸巴', cls: 'mb-bus', mode: 'r', from: '東薈城名店倉 東涌達東路20號', to: '深圳灣口岸', guide: '北面停车场/缆车站搭直通巴直回深圳湾（约45分，HK$50–60）；或东涌市中心搭龙运E33转城巴B3X' },
+        { cardId: 'd3-7', short: '⑦ 口岸→取车回家', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '深圳湾口岸', to: '深圳人才公园二期停车场 科苑南路3329号', guide: '过关后直接步行过马路5–10分钟回人才公园2期71号车位取车回广州' }
+      ]
+    }
+  };
+
+  var mapState = {
+    d1: { idx: -1, mode: 'w', loaded: false, expanded: false },
+    d2: { idx: -1, mode: 'w', loaded: false, expanded: false },
+    d3: { idx: -1, mode: 'w', loaded: false, expanded: false }
+  };
+
+  function buildEmbedOverview(stops) {
+    return 'https://maps.google.com/maps?saddr=' + encodeURIComponent(stops[0]) +
+      '&daddr=' + stops.slice(1).map(encodeURIComponent).join('+to:') +
+      '&dirflg=w&hl=zh-CN&output=embed';
+  }
+
+  function buildEmbedLeg(from, to, mode) {
+    return 'https://maps.google.com/maps?saddr=' + encodeURIComponent(from) +
+      '&daddr=' + encodeURIComponent(to) +
+      '&dirflg=' + encodeURIComponent(mode || 'w') +
+      '&hl=zh-CN&output=embed';
+  }
+
+  function buildAppLeg(from, to, mode) {
+    var tm = mode === 'w' ? 'walking' : (mode === 'd' ? 'driving' : 'transit');
+    return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(from) +
+      '&destination=' + encodeURIComponent(to) +
+      '&travelmode=' + tm;
+  }
+
+  function buildAppOverview(stops) {
+    var origin = encodeURIComponent(stops[0]);
+    var dest = encodeURIComponent(stops[stops.length - 1]);
+    var wps = stops.slice(1, -1).map(encodeURIComponent).join('%7C');
+    return 'https://www.google.com/maps/dir/?api=1&origin=' + origin + '&destination=' + dest + '&waypoints=' + wps + '&travelmode=walking';
+  }
+
+  function renderMapStudio(dayKey) {
+    var cfg = MAP_ROUTES[dayKey];
+    var box = document.getElementById('map-body-' + dayKey);
+    if (!cfg || !box) return;
+    var chips = '<button class="leg-chip" type="button" data-idx="-1" onclick="selectMapLeg(\'' + dayKey + '\', -1)">🗺️ 全天总览</button>';
+    for (var i = 0; i < cfg.legs.length; i++) {
+      chips += '<button class="leg-chip" type="button" data-idx="' + i + '" onclick="selectMapLeg(\'' + dayKey + '\', ' + i + ')">' + escapeHtml(cfg.legs[i].short) + '</button>';
+    }
+    box.innerHTML =
+      '<div class="map-hd">' +
+        '<div class="map-hd-title">🗺️ ' + escapeHtml(cfg.title) + '</div>' +
+        '<div class="map-tools">' +
+          '<button class="map-mini-btn" type="button" id="map-exp-' + dayKey + '" onclick="toggleMapExpand(\'' + dayKey + '\')">↕️ 放大</button>' +
+          '<a class="map-mini-btn primary" id="map-app-' + dayKey + '" target="_blank" rel="noopener" href="#">🧭 App打开</a>' +
+        '</div>' +
+      '</div>' +
+      '<div class="leg-strip" id="map-strip-' + dayKey + '">' + chips + '</div>' +
+      '<div class="leg-guide" id="map-guide-' + dayKey + '"></div>' +
+      '<div class="leg-ctrl">' +
+        '<button class="leg-nav-btn" type="button" id="map-prev-' + dayKey + '" onclick="stepMapLeg(\'' + dayKey + '\', -1)">◀ 上一段</button>' +
+        '<div class="mode-switch" id="map-modes-' + dayKey + '">' +
+          '<button class="mode-btn" type="button" data-mode="w" onclick="switchLegMode(\'' + dayKey + '\', \'w\')">🚶 步行</button>' +
+          '<button class="mode-btn" type="button" data-mode="r" onclick="switchLegMode(\'' + dayKey + '\', \'r\')">🚆 港铁公交</button>' +
+        '</div>' +
+        '<button class="leg-nav-btn" type="button" id="map-next-' + dayKey + '" onclick="stepMapLeg(\'' + dayKey + '\', 1)">下一段 ▶</button>' +
+      '</div>' +
+      '<div class="map-frame-wrap" id="map-wrap-' + dayKey + '">' +
+        '<div class="map-loading">正在加载页内谷歌实景地图...</div>' +
+        '<iframe class="map-iframe" id="map-iframe-' + dayKey + '" title="' + escapeHtml(cfg.title) + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>' +
+      '</div>';
+  }
+
+  window.selectMapLeg = function(dayKey, idx, overrideMode) {
+    var cfg = MAP_ROUTES[dayKey];
+    var st = mapState[dayKey];
+    if (!cfg || !st) return;
+    if (idx < -1) idx = -1;
+    if (idx >= cfg.legs.length) idx = cfg.legs.length - 1;
+    st.idx = idx;
+    st.loaded = true;
+
+    var leg = idx === -1 ? null : cfg.legs[idx];
+    var useMode = leg ? (overrideMode || leg.mode || 'w') : 'w';
+    st.mode = useMode;
+
+    var strip = document.getElementById('map-strip-' + dayKey);
+    if (strip) {
+      var btns = strip.querySelectorAll('.leg-chip');
+      for (var i = 0; i < btns.length; i++) {
+        var bIdx = parseInt(btns[i].getAttribute('data-idx'), 10);
+        var active = (bIdx === idx);
+        btns[i].classList.toggle('active', active);
+        if (active && btns[i].scrollIntoView) {
+          btns[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }
+    }
+
+    var guideEl = document.getElementById('map-guide-' + dayKey);
+    if (guideEl) {
+      if (idx === -1) {
+        guideEl.innerHTML = '<span class="m-badge mb-all">🗺️ 全天总览</span>' + escapeHtml(cfg.overviewGuide);
+      } else {
+        guideEl.innerHTML = '<span class="m-badge ' + leg.cls + '">' + escapeHtml(leg.badge) + '</span>' + escapeHtml(leg.guide);
+      }
+    }
+
+    var modesEl = document.getElementById('map-modes-' + dayKey);
+    if (modesEl) {
+      modesEl.style.visibility = (idx === -1) ? 'hidden' : 'visible';
+      var mBtns = modesEl.querySelectorAll('.mode-btn');
+      for (var j = 0; j < mBtns.length; j++) {
+        var dm = mBtns[j].getAttribute('data-mode');
+        mBtns[j].classList.toggle('active', dm === useMode || (useMode === 'd' && dm === 'w'));
+      }
+    }
+
+    var prevBtn = document.getElementById('map-prev-' + dayKey);
+    var nextBtn = document.getElementById('map-next-' + dayKey);
+    if (prevBtn) prevBtn.disabled = (idx <= -1);
+    if (nextBtn) nextBtn.disabled = (idx >= cfg.legs.length - 1);
+
+    var appLink = document.getElementById('map-app-' + dayKey);
+    if (appLink) {
+      appLink.href = (idx === -1) ? buildAppOverview(cfg.overviewStops) : buildAppLeg(leg.from, leg.to, useMode);
+    }
+
+    var iframe = document.getElementById('map-iframe-' + dayKey);
+    if (iframe) {
+      var targetSrc = (idx === -1) ? buildEmbedOverview(cfg.overviewStops) : buildEmbedLeg(leg.from, leg.to, useMode);
+      if (iframe.getAttribute('src') !== targetSrc) {
+        iframe.setAttribute('src', targetSrc);
+      }
+    }
+  };
+
+  window.switchLegMode = function(dayKey, mode) {
+    var st = mapState[dayKey];
+    if (!st || st.idx < 0) return;
+    window.selectMapLeg(dayKey, st.idx, mode);
+  };
+
+  window.stepMapLeg = function(dayKey, delta) {
+    var st = mapState[dayKey];
+    if (!st) return;
+    window.selectMapLeg(dayKey, st.idx + delta);
+  };
+
+  window.toggleMapExpand = function(dayKey) {
+    var st = mapState[dayKey];
+    var wrap = document.getElementById('map-wrap-' + dayKey);
+    var btn = document.getElementById('map-exp-' + dayKey);
+    if (!st || !wrap || !btn) return;
+    st.expanded = !st.expanded;
+    wrap.classList.toggle('expanded', st.expanded);
+    btn.textContent = st.expanded ? '↕️ 收起' : '↕️ 放大';
+  };
+
+  window.focusCardOnMap = function(dayKey, cardId) {
+    var cfg = MAP_ROUTES[dayKey];
+    if (!cfg) return;
+    var found = -1;
+    for (var i = 0; i < cfg.legs.length; i++) {
+      if (cfg.legs[i].cardId === cardId) {
+        found = i;
+        break;
+      }
+    }
+    window.selectMapLeg(dayKey, found);
+    var studio = document.getElementById('map-studio-' + dayKey);
+    if (studio && studio.scrollIntoView) {
+      studio.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  function ensureMapLoaded(dayKey) {
+    var st = mapState[dayKey];
+    if (st && !st.loaded) {
+      window.selectMapLeg(dayKey, -1);
+    }
+  }
+
+  function renderAllMapStudios() {
+    renderMapStudio('d1');
+    renderMapStudio('d2');
+    renderMapStudio('d3');
+  }
+
+  // ===== 11. 初始化 =====
   loadMeta();
   initWapInfo();
+  renderAllMapStudios();
   renderPreChecklist();
   renderDays();
   window.calcFromHkd();
