@@ -354,7 +354,7 @@
 
     .route-sub-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 8px;
     }
 
@@ -363,8 +363,12 @@
       color: var(--gmap);
       border-color: rgba(26, 115, 232, 0.35);
       min-height: 36px;
-      font-size: 12px;
-      padding: 0 8px;
+      min-width: 0;
+      width: 100%;
+      font-size: 11.5px;
+      padding: 0 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* 站点卡片 */
@@ -1052,8 +1056,8 @@
       </div>
       <a class="btn btn-gmap" style="width:100%;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E5%80%AB%E6%95%A6%E5%A4%A7%E9%85%92%E6%A8%93%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93612%E8%99%9F&destination=%E9%9B%9E%E7%85%B2%E7%9A%87%20%E7%B4%85%E7%A3%A1%E8%95%AA%E6%B9%96%E8%A1%97123%E8%99%9F&waypoints=%E9%A6%99%E6%B8%AF%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93607%E8%99%9F%E6%96%B0%E8%88%88%E5%A4%A7%E5%BB%88%7C%E4%BF%A1%E5%92%8C%E4%B8%AD%E5%BF%83%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93582%E8%99%9F%7C%E5%98%89%E5%A4%9A%E5%A8%9C%E9%A4%85%E5%B1%8B%20%E6%B2%B9%E9%BA%BB%E5%9C%B0%E7%A2%A7%E8%A1%9754%E8%99%9F%7CApple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui%7CTWIST%20The%20Sun%20Arcade%2028%20Canton%20Road%20Tsim%20Sha%20Tsui%7C%E9%87%91%E8%8B%B1%E5%8C%96%E5%A6%9D%E8%97%A5%E6%88%BF%20%E5%B0%96%E6%B2%99%E5%92%80%E5%8E%9A%E7%A6%8F%E8%A1%9713%E8%99%9F%7C%E5%B0%96%E6%B2%99%E5%92%80%E5%A4%A9%E6%98%9F%E7%A2%BC%E9%A0%AD&travelmode=walking">🗺️ Google地图一键排好 Day 1 全部9站</a>
       <div class="route-sub-row">
-        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E5%80%AB%E6%95%A6%E5%A4%A7%E9%85%92%E6%A8%93%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93612%E8%99%9F&destination=Apple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui&waypoints=%E9%A6%99%E6%B8%AF%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93607%E8%99%9F%E6%96%B0%E8%88%88%E5%A4%A7%E5%BB%88%7C%E4%BF%A1%E5%92%8C%E4%B8%AD%E5%BF%83%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93582%E8%99%9F%7C%E5%98%89%E5%A4%9A%E5%A8%9C%E9%A4%85%E5%B1%8B%20%E6%B2%B9%E9%BA%BB%E5%9C%B0%E7%A2%A7%E8%A1%9754%E8%99%9F&travelmode=walking">①→⑤ 上半程(午饭→Apple)</a>
-        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=Apple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui&destination=%E9%9B%9E%E7%85%B2%E7%9A%87%20%E7%B4%85%E7%A3%A1%E8%95%AA%E6%B9%96%E8%A1%97123%E8%99%9F&waypoints=TWIST%20The%20Sun%20Arcade%2028%20Canton%20Road%20Tsim%20Sha%20Tsui%7C%E9%87%91%E8%8B%B1%E5%8C%96%E5%A6%9D%E8%97%A5%E6%88%BF%20%E5%B0%96%E6%B2%99%E5%92%80%E5%8E%9A%E7%A6%8F%E8%A1%9713%E8%99%9F%7C%E5%B0%96%E6%B2%99%E5%92%80%E5%A4%A9%E6%98%9F%E7%A2%BC%E9%A0%AD&travelmode=walking">⑤→⑨ 下半程(Apple→鸡煲皇)</a>
+        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E5%80%AB%E6%95%A6%E5%A4%A7%E9%85%92%E6%A8%93%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93612%E8%99%9F&destination=Apple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui&waypoints=%E9%A6%99%E6%B8%AF%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93607%E8%99%9F%E6%96%B0%E8%88%88%E5%A4%A7%E5%BB%88%7C%E4%BF%A1%E5%92%8C%E4%B8%AD%E5%BF%83%20%E6%97%BA%E8%A7%92%E5%BD%8C%E6%95%A6%E9%81%93582%E8%99%9F%7C%E5%98%89%E5%A4%9A%E5%A8%9C%E9%A4%85%E5%B1%8B%20%E6%B2%B9%E9%BA%BB%E5%9C%B0%E7%A2%A7%E8%A1%9754%E8%99%9F&travelmode=walking">①→⑤ 上半程·到Apple</a>
+        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=Apple%20Canton%20Road%20100%20Canton%20Road%20Tsim%20Sha%20Tsui&destination=%E9%9B%9E%E7%85%B2%E7%9A%87%20%E7%B4%85%E7%A3%A1%E8%95%AA%E6%B9%96%E8%A1%97123%E8%99%9F&waypoints=TWIST%20The%20Sun%20Arcade%2028%20Canton%20Road%20Tsim%20Sha%20Tsui%7C%E9%87%91%E8%8B%B1%E5%8C%96%E5%A6%9D%E8%97%A5%E6%88%BF%20%E5%B0%96%E6%B2%99%E5%92%80%E5%8E%9A%E7%A6%8F%E8%A1%9713%E8%99%9F%7C%E5%B0%96%E6%B2%99%E5%92%80%E5%A4%A9%E6%98%9F%E7%A2%BC%E9%A0%AD&travelmode=walking">⑤→⑨ 下半程·到鸡煲皇</a>
       </div>
     </div>
     <div id="list-d1"></div>
@@ -1069,8 +1073,8 @@
       </div>
       <a class="btn btn-gmap" style="width:100%;" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E6%B8%AF%E6%BE%B3%E7%BE%A9%E9%A0%86%E7%89%9B%E5%A5%B6%E5%85%AC%E5%8F%B8%20%E4%BD%90%E6%95%A6%E5%BA%87%E5%88%A9%E9%87%91%E8%A1%9763%E8%99%9F&destination=%E8%8F%AF%E5%A7%90%E6%B8%85%E6%B9%AF%E8%85%A9%20%E5%A4%A9%E5%90%8E%E9%9B%BB%E6%B0%A3%E9%81%9313%E8%99%9F&waypoints=LANDMARK%20Central%20Hong%20Kong%7C%E5%A4%A7%E9%A4%A8%20Tai%20Kwun%2010%20Hollywood%20Road%20Central%7CKin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai%7CSOGO%20Causeway%20Bay%20555%20Hennessy%20Road%7CBRAND%20OFF%208%20Kai%20Chiu%20Road%20Causeway%20Bay%7C%E7%B6%AD%E5%A4%9A%E5%88%A9%E4%BA%9E%E5%85%AC%E5%9C%92%20%E9%8A%85%E9%91%BC%E7%81%A3%E8%88%88%E7%99%BC%E8%A1%971%E8%99%9F&travelmode=walking">🗺️ Google地图一键排好 Day 2 全部8站</a>
       <div class="route-sub-row">
-        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E6%B8%AF%E6%BE%B3%E7%BE%A9%E9%A0%86%E7%89%9B%E5%A5%B6%E5%85%AC%E5%8F%B8%20%E4%BD%90%E6%95%A6%E5%BA%87%E5%88%A9%E9%87%91%E8%A1%9763%E8%99%9F&destination=Kin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai&waypoints=LANDMARK%20Central%20Hong%20Kong%7C%E5%A4%A7%E9%A4%A8%20Tai%20Kwun%2010%20Hollywood%20Road%20Central&travelmode=walking">①→④ 上半程(早餐→湾仔)</a>
-        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=Kin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai&destination=%E8%8F%AF%E5%A7%90%E6%B8%85%E6%B9%AF%E8%85%A9%20%E5%A4%A9%E5%90%8E%E9%9B%BB%E6%B0%A3%E9%81%9313%E8%99%9F&waypoints=SOGO%20Causeway%20Bay%20555%20Hennessy%20Road%7CBRAND%20OFF%208%20Kai%20Chiu%20Road%20Causeway%20Bay%7C%E7%B6%AD%E5%A4%9A%E5%88%A9%E4%BA%9E%E5%85%AC%E5%9C%92%20%E9%8A%85%E9%91%BC%E7%81%A3%E8%88%88%E7%99%BC%E8%A1%971%E8%99%9F&travelmode=walking">④→⑧ 下半程(湾仔→华姐)</a>
+        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=%E6%B8%AF%E6%BE%B3%E7%BE%A9%E9%A0%86%E7%89%9B%E5%A5%B6%E5%85%AC%E5%8F%B8%20%E4%BD%90%E6%95%A6%E5%BA%87%E5%88%A9%E9%87%91%E8%A1%9763%E8%99%9F&destination=Kin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai&waypoints=LANDMARK%20Central%20Hong%20Kong%7C%E5%A4%A7%E9%A4%A8%20Tai%20Kwun%2010%20Hollywood%20Road%20Central&travelmode=walking">①→④ 上半程·到湾仔</a>
+        <a class="btn btn-gmap-sub" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&origin=Kin%20Kao%203%20Tai%20Wong%20Street%20East%20Wan%20Chai&destination=%E8%8F%AF%E5%A7%90%E6%B8%85%E6%B9%AF%E8%85%A9%20%E5%A4%A9%E5%90%8E%E9%9B%BB%E6%B0%A3%E9%81%9313%E8%99%9F&waypoints=SOGO%20Causeway%20Bay%20555%20Hennessy%20Road%7CBRAND%20OFF%208%20Kai%20Chiu%20Road%20Causeway%20Bay%7C%E7%B6%AD%E5%A4%9A%E5%88%A9%E4%BA%9E%E5%85%AC%E5%9C%92%20%E9%8A%85%E9%91%BC%E7%81%A3%E8%88%88%E7%99%BC%E8%A1%971%E8%99%9F&travelmode=walking">④→⑧ 下半程·到华姐</a>
       </div>
     </div>
     <div id="list-d2"></div>
