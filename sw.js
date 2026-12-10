@@ -1,4 +1,4 @@
-const VERSION = 'hk-20261211-v7';
+const VERSION = 'hk-20261211-v8';
 const FILES = [
   './',
   './index.html',

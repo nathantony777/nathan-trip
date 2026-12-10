@@ -100,6 +100,17 @@
     return 2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
   }
 
+  function bearingDeg(a, b) {
+    var toRad = Math.PI / 180;
+    var lat1 = a.lat * toRad;
+    var lat2 = b.lat * toRad;
+    var dLng = (b.lng - a.lng) * toRad;
+    var y = Math.sin(dLng) * Math.cos(lat2);
+    var x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+    var br = Math.atan2(y, x) * 180 / Math.PI;
+    return (br + 360) % 360;
+  }
+
   // ===== 1. 97站全网港铁 Dijkstra 最短路引擎 =====
   var ST = MTR_DATA.st.map(function(row, idx) {
     return { idx: idx, code: row[0], name: row[1], lat: row[2], lng: row[3], lines: row[4] };
@@ -302,7 +313,7 @@
     };
   }
 
-  // ===== 2. OSRM 真实街道算路 + 中文转向翻译 =====
+  // ===== 2. OSRM 真实街道算路 + 实时跟走折线投影引擎 =====
   var routeCache = {};
 
   function modToZh(mod) {
@@ -316,12 +327,35 @@
       'straight': '直行',
       'uturn': '掉头'
     };
-    return map[mod] || '前行';
+    return map[mod] || '直行';
+  }
+
+  function modToIconKey(type, mod) {
+    if (type === 'arrive') return 'arrive';
+    if (type === 'roundabout' || type === 'rotary') return 'straight';
+    if (!mod) return 'straight';
+    var map = {
+      'left': 'left',
+      'right': 'right',
+      'slight left': 'slight-left',
+      'slight right': 'slight-right',
+      'sharp left': 'sharp-left',
+      'sharp right': 'sharp-right',
+      'straight': 'straight',
+      'uturn': 'uturn'
+    };
+    return map[mod] || 'straight';
   }
 
   function formatDist(m) {
     if (m >= 1000) return (m / 1000).toFixed(1) + ' 公里';
     return Math.max(10, Math.round(m / 10) * 10) + ' 米';
+  }
+
+  function formatLiveDist(m) {
+    if (m >= 1000) return (m / 1000).toFixed(1) + ' 公里';
+    if (m < 100) return Math.max(5, Math.round(m / 5) * 5) + ' 米';
+    return Math.round(m / 10) * 10 + ' 米';
   }
 
   function stepToZh(step) {
@@ -336,6 +370,287 @@
     return modToZh(mod) + '进入 ' + road + '，走 ' + distStr;
   }
 
+  function getTurnSvg(iconKey) {
+    var paths = {
+      'straight': '<path d="M20 34V10M20 10L12 18M20 10L28 18"/>',
+      'left': '<path d="M28 34V19a4 4 0 0 0-4-4H10M10 15L17 8M10 15L17 22"/>',
+      'right': '<path d="M12 34V19a4 4 0 0 1 4-4h14M30 15L23 8M30 15L23 22"/>',
+      'slight-left': '<path d="M26 34V22L12 9M12 9H21M12 9V18"/>',
+      'slight-right': '<path d="M14 34V22L28 9M28 9H19M28 9V18"/>',
+      'sharp-left': '<path d="M29 33V14a5 5 0 0 0-9-3L10 25M10 25L10 15M10 25L19 23"/>',
+      'sharp-right': '<path d="M11 33V14a5 5 0 0 1 9-3l10 14M30 25L30 15M30 25L21 23"/>',
+      'uturn': '<path d="M27 33V15a7 7 0 0 0-14 0v14M13 29L8 23M13 29L18 23"/>',
+      'arrive': '<circle cx="20" cy="17" r="7"/><path d="M20 24v10M13 34h14"/>'
+    };
+    var body = paths[iconKey] || paths['straight'];
+    return '<svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">' + body + '</svg>';
+  }
+
+  function buildNavPath(rawSteps, fallbackCoords) {
+    var pathPts = [];
+    var cumDist = [];
+    var navSteps = [];
+
+    function pushPt(lat, lng) {
+      if (!pathPts.length) {
+        pathPts.push([lat, lng]);
+        cumDist.push(0);
+        return;
+      }
+      var last = pathPts[pathPts.length - 1];
+      var d = haversineM({ lat: last[0], lng: last[1] }, { lat: lat, lng: lng });
+      if (d < 0.3) return;
+      pathPts.push([lat, lng]);
+      cumDist.push(cumDist[cumDist.length - 1] + d);
+    }
+
+    if (rawSteps && rawSteps.length) {
+      for (var i = 0; i < rawSteps.length; i++) {
+        var rs = rawSteps[i];
+        var mv = rs.maneuver || {};
+        var type = mv.type || '';
+        var mod = mv.modifier || '';
+        var rawStartDist = cumDist.length ? cumDist[cumDist.length - 1] : 0;
+
+        var gCoords = (rs.geometry && rs.geometry.coordinates) || [];
+        for (var g = 0; g < gCoords.length; g++) {
+          pushPt(gCoords[g][1], gCoords[g][0]);
+        }
+        if (!gCoords.length && mv.location && mv.location.length >= 2) {
+          pushPt(mv.location[1], mv.location[0]);
+        }
+
+        var isMicro = (rs.distance || 0) < 4 && type !== 'arrive' && type !== 'depart' && !/left|right|uturn/.test(mod);
+        if (isMicro) continue;
+
+        var locLat = (mv.location && mv.location.length >= 2) ? mv.location[1] : (pathPts.length ? pathPts[pathPts.length - 1][0] : 0);
+        var locLng = (mv.location && mv.location.length >= 2) ? mv.location[0] : (pathPts.length ? pathPts[pathPts.length - 1][1] : 0);
+
+        navSteps.push({
+          idx: navSteps.length,
+          type: type,
+          modifier: mod,
+          road: rs.name || '',
+          loc: { lat: locLat, lng: locLng },
+          startDist: rawStartDist,
+          stepDist: rs.distance || 0,
+          bearingAfter: typeof mv.bearing_after === 'number' ? mv.bearing_after : 0,
+          iconKey: modToIconKey(type, mod),
+          actionZh: type === 'arrive' ? '到达' : (type === 'depart' ? '直行出发' : (type === 'roundabout' || type === 'rotary' ? '进环岛' : modToZh(mod))),
+          textZh: stepToZh(rs)
+        });
+      }
+    }
+
+    if (!pathPts.length && fallbackCoords && fallbackCoords.length) {
+      for (var k = 0; k < fallbackCoords.length; k++) {
+        pushPt(fallbackCoords[k][0], fallbackCoords[k][1]);
+      }
+    }
+
+    if (pathPts.length >= 2 && !navSteps.length) {
+      var totalFallback = cumDist[cumDist.length - 1];
+      navSteps.push({
+        idx: 0,
+        type: 'depart',
+        modifier: 'straight',
+        road: '',
+        loc: { lat: pathPts[0][0], lng: pathPts[0][1] },
+        startDist: 0,
+        stepDist: totalFallback,
+        bearingAfter: bearingDeg({ lat: pathPts[0][0], lng: pathPts[0][1] }, { lat: pathPts[1][0], lng: pathPts[1][1] }),
+        iconKey: 'straight',
+        actionZh: '沿方向前行',
+        textZh: '沿方位前行约 ' + formatDist(totalFallback)
+      });
+      navSteps.push({
+        idx: 1,
+        type: 'arrive',
+        modifier: '',
+        road: '',
+        loc: { lat: pathPts[pathPts.length - 1][0], lng: pathPts[pathPts.length - 1][1] },
+        startDist: totalFallback,
+        stepDist: 0,
+        bearingAfter: 0,
+        iconKey: 'arrive',
+        actionZh: '到达',
+        textZh: '到达目的地附近'
+      });
+    }
+
+    return { pathPts: pathPts, cumDist: cumDist, navSteps: navSteps };
+  }
+
+  function projectOnPath(pt, pathPts, cumDist, hintDist) {
+    if (!pathPts || pathPts.length < 2 || !cumDist || cumDist.length !== pathPts.length) {
+      return {
+        projLat: pt.lat,
+        projLng: pt.lng,
+        perpDistM: 0,
+        alongDistM: 0,
+        segIdx: 0,
+        segBearing: 0,
+        totalLenM: 0
+      };
+    }
+
+    var refLatRad = pt.lat * Math.PI / 180;
+    var mPerDegLat = 111132;
+    var mPerDegLng = 111320 * Math.cos(refLatRad);
+    var totalLenM = cumDist[cumDist.length - 1];
+
+    var candidates = [];
+    var minPerp = Infinity;
+
+    for (var i = 0; i < pathPts.length - 1; i++) {
+      var a = pathPts[i];
+      var b = pathPts[i + 1];
+      var ax = (a[1] - pt.lng) * mPerDegLng;
+      var ay = (a[0] - pt.lat) * mPerDegLat;
+      var bx = (b[1] - pt.lng) * mPerDegLng;
+      var by = (b[0] - pt.lat) * mPerDegLat;
+
+      var dx = bx - ax;
+      var dy = by - ay;
+      var len2 = dx * dx + dy * dy;
+      var t = len2 > 1e-6 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+
+      var px = ax + t * dx;
+      var py = ay + t * dy;
+      var perpDist = Math.sqrt(px * px + py * py);
+      var projLat = a[0] + t * (b[0] - a[0]);
+      var projLng = a[1] + t * (b[1] - a[1]);
+      var segLen = cumDist[i + 1] - cumDist[i];
+      var along = cumDist[i] + t * segLen;
+
+      if (perpDist < minPerp) minPerp = perpDist;
+      candidates.push({
+        projLat: projLat,
+        projLng: projLng,
+        perpDistM: perpDist,
+        alongDistM: along,
+        segIdx: i,
+        segBearing: bearingDeg({ lat: a[0], lng: a[1] }, { lat: b[0], lng: b[1] }),
+        totalLenM: totalLenM
+      });
+    }
+
+    var best = candidates[0];
+    var bestScore = Infinity;
+    var hasHint = typeof hintDist === 'number' && isFinite(hintDist);
+
+    for (var k = 0; k < candidates.length; k++) {
+      var c = candidates[k];
+      if (hasHint && c.perpDistM - minPerp < 25) {
+        var backPenalty = c.alongDistM < hintDist - 25 ? 40 : 0;
+        var score = c.perpDistM + backPenalty;
+        if (score < bestScore) {
+          bestScore = score;
+          best = c;
+        }
+      } else if (!hasHint) {
+        if (c.perpDistM < bestScore) {
+          bestScore = c.perpDistM;
+          best = c;
+        }
+      }
+    }
+    if (hasHint && bestScore === Infinity) {
+      for (var m = 0; m < candidates.length; m++) {
+        if (candidates[m].perpDistM <= minPerp + 0.01) {
+          best = candidates[m];
+          break;
+        }
+      }
+    }
+    return best;
+  }
+
+  function computeLiveGuidance(pt, routeObj, prevAlongDist) {
+    var pathPts = routeObj.pathPts || [];
+    var cumDist = routeObj.cumDist || [];
+    var navSteps = routeObj.navSteps || [];
+    var proj = projectOnPath(pt, pathPts, cumDist, prevAlongDist);
+    var remainTotalM = Math.max(0, proj.totalLenM - proj.alongDistM);
+    var endPt = pathPts.length ? { lat: pathPts[pathPts.length - 1][0], lng: pathPts[pathPts.length - 1][1] } : pt;
+    var directEndM = haversineM(pt, endPt);
+
+    if (remainTotalM <= 22 || directEndM <= 20) {
+      return {
+        arrived: true,
+        distToTurnM: 0,
+        remainTotalM: 0,
+        iconKey: 'arrive',
+        actionZh: '到达',
+        road: '',
+        thenStep: '',
+        nextStepIdx: Math.max(0, navSteps.length - 1),
+        proj: proj,
+        offRoute: false
+      };
+    }
+
+    var nextStep = null;
+    for (var i = 0; i < navSteps.length; i++) {
+      var s = navSteps[i];
+      if (s.idx > 0 && s.startDist > proj.alongDistM + 10) {
+        nextStep = s;
+        break;
+      }
+    }
+    if (!nextStep && navSteps.length) {
+      nextStep = navSteps[navSteps.length - 1];
+    }
+
+    var distToTurnM = nextStep ? Math.max(0, nextStep.startDist - proj.alongDistM) : remainTotalM;
+    var iconKey = nextStep ? nextStep.iconKey : 'straight';
+    var actionZh = nextStep ? nextStep.actionZh : '前行';
+    var road = (nextStep && nextStep.road) ? nextStep.road : '';
+
+    var thenStep = '';
+    if (nextStep && nextStep.idx + 1 < navSteps.length) {
+      var afterS = navSteps[nextStep.idx + 1];
+      if (afterS.type === 'arrive') {
+        thenStep = '之后直行到达终点';
+      } else {
+        thenStep = '之后约 ' + formatLiveDist(Math.max(10, nextStep.stepDist || 30)) + ' ' + afterS.actionZh + (afterS.road ? (' · ' + afterS.road) : '');
+      }
+    }
+
+    return {
+      arrived: false,
+      distToTurnM: distToTurnM,
+      remainTotalM: remainTotalM,
+      iconKey: iconKey,
+      actionZh: actionZh,
+      road: road,
+      thenStep: thenStep,
+      nextStepIdx: nextStep ? nextStep.idx : 0,
+      proj: proj,
+      offRoute: proj.perpDistM > 45
+    };
+  }
+
+  function makeFallbackRoute(profile, fromPt, toPt) {
+    var straight = haversineM(fromPt, toPt);
+    var estDist = Math.round(straight * (profile === 'driving' ? 1.35 : 1.25));
+    var coords = [[fromPt.lat, fromPt.lng], [toPt.lat, toPt.lng]];
+    var built = buildNavPath([], coords);
+    return {
+      ok: false,
+      profile: profile,
+      fromPt: { lat: fromPt.lat, lng: fromPt.lng, name: fromPt.name || '起点' },
+      toPt: { lat: toPt.lat, lng: toPt.lng, name: toPt.name || '终点' },
+      distanceM: estDist,
+      durationMin: profile === 'driving' ? Math.max(3, Math.round(estDist / 350)) : Math.max(1, Math.round(estDist / 72)),
+      coords: coords,
+      steps: ['当前算路网络繁忙或处于离线状态，已为你标出两点方位与预估距离，也可点击「🧭 谷歌App」拉起谷歌导航。'],
+      pathPts: built.pathPts,
+      cumDist: built.cumDist,
+      navSteps: built.navSteps
+    };
+  }
+
   function fetchOsrm(profile, fromPt, toPt) {
     var key = profile + '|' + fromPt.lat.toFixed(5) + ',' + fromPt.lng.toFixed(5) + '|' + toPt.lat.toFixed(5) + ',' + toPt.lng.toFixed(5);
     if (routeCache[key]) return Promise.resolve(routeCache[key]);
@@ -348,7 +663,7 @@
       '?overview=full&geometries=geojson&steps=true';
 
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function() { ctrl.abort(); }, 5500) : null;
+    var timer = ctrl ? setTimeout(function() { ctrl.abort(); }, 6000) : null;
 
     return fetch(url, ctrl ? { signal: ctrl.signal } : {})
       .then(function(r) {
@@ -364,35 +679,35 @@
         var coords = (rt.geometry && rt.geometry.coordinates || []).map(function(c) {
           return [c[1], c[0]];
         });
-        var steps = [];
         var rawSteps = (rt.legs && rt.legs[0] && rt.legs[0].steps) || [];
+        var built = buildNavPath(rawSteps, coords);
+        var steps = [];
         for (var i = 0; i < rawSteps.length; i++) {
-          if (rawSteps[i].distance < 8 && rawSteps[i].maneuver && rawSteps[i].maneuver.type !== 'arrive' && rawSteps[i].maneuver.type !== 'depart') continue;
+          var mv = rawSteps[i].maneuver || {};
+          if ((rawSteps[i].distance || 0) < 4 && mv.type !== 'arrive' && mv.type !== 'depart' && !/left|right|uturn/.test(mv.modifier || '')) continue;
           steps.push(stepToZh(rawSteps[i]));
         }
         var out = {
           ok: true,
+          profile: profile,
+          fromPt: { lat: fromPt.lat, lng: fromPt.lng, name: fromPt.name || '起点' },
+          toPt: { lat: toPt.lat, lng: toPt.lng, name: toPt.name || '终点' },
           distanceM: rt.distance,
           durationMin: profile === 'driving'
             ? Math.max(2, Math.round(rt.duration / 60))
-            : Math.max(1, Math.round(rt.distance / 72)), // 按正常逛街步行72米/分更贴近实际
-          coords: coords,
-          steps: steps
+            : Math.max(1, Math.round(rt.distance / 72)),
+          coords: coords.length ? coords : built.pathPts,
+          steps: steps,
+          pathPts: built.pathPts,
+          cumDist: built.cumDist,
+          navSteps: built.navSteps
         };
         routeCache[key] = out;
         return out;
       })
       .catch(function() {
         if (timer) clearTimeout(timer);
-        var straight = haversineM(fromPt, toPt);
-        var estDist = Math.round(straight * (profile === 'driving' ? 1.35 : 1.25));
-        return {
-          ok: false,
-          distanceM: estDist,
-          durationMin: profile === 'driving' ? Math.max(3, Math.round(estDist / 350)) : Math.max(1, Math.round(estDist / 72)),
-          coords: [[fromPt.lat, fromPt.lng], [toPt.lat, toPt.lng]],
-          steps: ['当前算路网络繁忙或处于离线状态，已为你标出两点方位与预估距离，也可点击右上角「🧭 谷歌App」拉起谷歌导航。']
-        };
+        return makeFallbackRoute(profile, fromPt, toPt);
       });
   }
 
@@ -401,20 +716,42 @@
     var extraSteps = Math.ceil((distM - 2000) / 200);
     var fare = 29 + extraSteps * 2.1;
     if (fare > 103.5) {
-      // 香港市区红的跳表长途递减近似
       fare = 103.5 + (extraSteps - 35) * 1.4;
     }
     return Math.round(fare);
   }
 
-  // ===== 3. Leaflet 地图与 UI 状态管理 =====
+  // ===== 3. Leaflet 地图、罗盘与实时导航状态机 =====
+  function makeDefaultNavState() {
+    return {
+      active: false,
+      sim: false,
+      follow: true,
+      voice: true,
+      phase: 'route', // 'route' | 'walk_in' | 'ride' | 'walk_out' | 'port'
+      simTimer: null,
+      simDist: 0,
+      lastAlong: 0,
+      offCount: 0,
+      lastRerouteAt: 0,
+      spokenKeys: {},
+      farWarn: false,
+      ignoreFar: false,
+      wakeLock: null
+    };
+  }
+
   var states = {
-    d1: { initialized: false, map: null, baseLayer: null, baseType: 'gmap_m', layerGroup: null, gpsLayer: null, mode: 'overview', fromKey: 'gps', toId: 'd1-5', stepsOpen: false, fullscreen: false, renderSeq: 0 },
-    d2: { initialized: false, map: null, baseLayer: null, baseType: 'gmap_m', layerGroup: null, gpsLayer: null, mode: 'overview', fromKey: 'd2-0', toId: 'd2-1', stepsOpen: false, fullscreen: false, renderSeq: 0 },
-    d3: { initialized: false, map: null, baseLayer: null, baseType: 'gmap_m', layerGroup: null, gpsLayer: null, mode: 'overview', fromKey: 'd3-0', toId: 'd3-1', stepsOpen: false, fullscreen: false, renderSeq: 0 }
+    d1: { initialized: false, map: null, baseLayer: null, baseType: 'gmap_m', layerGroup: null, navRouteLayer: null, gpsLayer: null, mode: 'overview', fromKey: 'gps', toId: 'd1-5', stepsOpen: false, fullscreen: false, renderSeq: 0, lastRoute: null, lastMtr: null, nav: makeDefaultNavState() },
+    d2: { initialized: false, map: null, baseLayer: null, baseType: 'gmap_m', layerGroup: null, navRouteLayer: null, gpsLayer: null, mode: 'overview', fromKey: 'd2-0', toId: 'd2-1', stepsOpen: false, fullscreen: false, renderSeq: 0, lastRoute: null, lastMtr: null, nav: makeDefaultNavState() },
+    d3: { initialized: false, map: null, baseLayer: null, baseType: 'gmap_m', layerGroup: null, navRouteLayer: null, gpsLayer: null, mode: 'overview', fromKey: 'd3-0', toId: 'd3-1', stepsOpen: false, fullscreen: false, renderSeq: 0, lastRoute: null, lastMtr: null, nav: makeDefaultNavState() }
   };
 
-  var userGps = null; // { lat, lng, acc }
+  var userGps = null; // { lat, lng, acc, heading, speed }
+  var prevGpsPt = null;
+  var userHeading = null;
+  var compassListening = false;
+  var compassHasEvent = false;
   var gpsWatchId = null;
 
   function escapeHtml(str) {
@@ -448,11 +785,14 @@
 
   function getFromPoint(dayKey) {
     var st = states[dayKey];
+    var toStop = getStopById(dayKey, st.toId);
     if (st.fromKey === 'gps' && userGps) {
-      return { lat: userGps.lat, lng: userGps.lng, name: '我的实时位置', isGps: true };
+      var distToDest = toStop ? haversineM(userGps, toStop) : 0;
+      if (st.nav.ignoreFar || distToDest <= 35000) {
+        return { lat: userGps.lat, lng: userGps.lng, name: '我的实时位置', isGps: true };
+      }
     }
     if (st.fromKey === 'gps') {
-      // 未开启GPS时，如果起点选了gps，回退为当前终点的前一站
       var toIdx = getStopIndex(dayKey, st.toId);
       var prevIdx = Math.max(0, toIdx - 1);
       return DAY_STOPS[dayKey][prevIdx];
@@ -491,22 +831,30 @@
     });
   }
 
-  function updateGoogleFallbackBtn(dayKey) {
+  function buildGmapDirUrl(dayKey, originOverride) {
     var st = states[dayKey];
-    var btn = document.getElementById('nav-gapp-' + dayKey);
-    if (!btn) return;
     var toStop = getStopById(dayKey, st.toId);
-    if (st.mode === 'overview') {
+    if (st.mode === 'overview' && !originOverride) {
       var first = DAY_STOPS[dayKey][0];
       var last = DAY_STOPS[dayKey][DAY_STOPS[dayKey].length - 1];
       var mids = DAY_STOPS[dayKey].slice(1, -1).slice(0, 7).map(function(s) { return encodeURIComponent(s.gmap); }).join('%7C');
-      btn.href = 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(first.gmap) + '&destination=' + encodeURIComponent(last.gmap) + (mids ? '&waypoints=' + mids : '') + '&travelmode=walking';
-      return;
+      return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(first.gmap) + '&destination=' + encodeURIComponent(last.gmap) + (mids ? '&waypoints=' + mids : '') + '&travelmode=walking';
     }
-    var fromPt = getFromPoint(dayKey);
-    var originParam = fromPt.isGps ? (fromPt.lat.toFixed(6) + ',' + fromPt.lng.toFixed(6)) : (fromPt.gmap || (fromPt.lat + ',' + fromPt.lng));
+    var fromPt = originOverride || getFromPoint(dayKey);
+    var originParam = fromPt.isGps || originOverride ? (fromPt.lat.toFixed(6) + ',' + fromPt.lng.toFixed(6)) : (fromPt.gmap || (fromPt.lat + ',' + fromPt.lng));
     var tm = st.mode === 'walking' ? 'walking' : (st.mode === 'driving' ? 'driving' : 'transit');
-    btn.href = 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(originParam) + '&destination=' + encodeURIComponent(toStop.gmap) + '&travelmode=' + tm;
+    if (st.nav.active && st.mode === 'mtr' && (st.nav.phase === 'walk_in' || st.nav.phase === 'walk_out')) {
+      tm = 'walking';
+    }
+    return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(originParam) + '&destination=' + encodeURIComponent(toStop.gmap) + '&travelmode=' + tm;
+  }
+
+  function updateGoogleFallbackBtn(dayKey, originOverride) {
+    var href = buildGmapDirUrl(dayKey, originOverride);
+    var btn = document.getElementById('nav-gapp-' + dayKey);
+    if (btn) btn.href = href;
+    var hudBtn = document.getElementById('nav-hud-gapp-' + dayKey);
+    if (hudBtn) hudBtn.href = href;
   }
 
   function setPanel(dayKey, badgeHtml, summaryText, stepsList, showToggle) {
@@ -544,28 +892,462 @@
     return nearWc && nearCwb;
   }
 
-  function drawGpsDot(dayKey) {
+  function drawGpsDot(dayKey, customPos, customHeading) {
     var st = states[dayKey];
     var L = globalScope.L;
     if (!st.map || !st.gpsLayer) return;
     st.gpsLayer.clearLayers();
-    if (!userGps) return;
-    L.circle([userGps.lat, userGps.lng], {
-      radius: Math.min(80, Math.max(18, userGps.acc || 25)),
+    var pos = customPos || userGps;
+    if (!pos) return;
+    var heading = typeof customHeading === 'number' && isFinite(customHeading) ? customHeading : (typeof userHeading === 'number' && isFinite(userHeading) ? userHeading : null);
+
+    L.circle([pos.lat, pos.lng], {
+      radius: Math.min(80, Math.max(15, pos.acc || 22)),
       color: '#1A73E8',
       weight: 1,
       fillColor: '#1A73E8',
       fillOpacity: 0.14
     }).addTo(st.gpsLayer);
-    L.marker([userGps.lat, userGps.lng], {
+
+    var coneHtml = '';
+    if (heading !== null) {
+      var deg = Math.round(((heading % 360) + 360) % 360);
+      coneHtml = '<div class="gps-cone" style="transform: rotate(' + deg + 'deg);"></div>';
+    }
+    L.marker([pos.lat, pos.lng], {
       icon: L.divIcon({
         className: 'gps-dot-wrap',
-        html: '<div class="gps-dot"></div>',
-        iconSize: [18, 18],
-        iconAnchor: [9, 9]
+        html: '<div class="gps-heading-wrap">' + coneHtml + '<div class="gps-dot"></div></div>',
+        iconSize: [22, 22],
+        iconAnchor: [11, 11]
       }),
-      zIndexOffset: 900
-    }).addTo(st.gpsLayer).bindTooltip('我的位置');
+      zIndexOffset: 950
+    }).addTo(st.gpsLayer).bindTooltip(customPos ? '模拟位置' : '我的位置');
+  }
+
+  function startCompass(requestPermSync) {
+    if (!isBrowser()) return;
+    if (requestPermSync && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      try {
+        DeviceOrientationEvent.requestPermission().then(function(res) {
+          if (res === 'granted') attachCompassListeners();
+        }).catch(function() {});
+      } catch (e) {}
+    } else {
+      attachCompassListeners();
+    }
+  }
+
+  function attachCompassListeners() {
+    if (compassListening || !isBrowser()) return;
+    compassListening = true;
+    var handler = function(ev) {
+      var h = null;
+      if (typeof ev.webkitCompassHeading === 'number' && isFinite(ev.webkitCompassHeading)) {
+        h = ev.webkitCompassHeading;
+      } else if (ev.alpha !== null && typeof ev.alpha === 'number' && isFinite(ev.alpha)) {
+        h = (360 - ev.alpha) % 360;
+      }
+      if (h !== null) {
+        compassHasEvent = true;
+        userHeading = (h + 360) % 360;
+        ['d1', 'd2', 'd3'].forEach(function(dk) {
+          if (states[dk].initialized && !states[dk].nav.sim && userGps) {
+            drawGpsDot(dk);
+          }
+        });
+      }
+    };
+    window.addEventListener('deviceorientationabsolute', handler, true);
+    window.addEventListener('deviceorientation', handler, true);
+  }
+
+  function ensureGpsWatch() {
+    if (!isBrowser() || !navigator.geolocation || gpsWatchId !== null || !navigator.geolocation.watchPosition) return;
+    gpsWatchId = navigator.geolocation.watchPosition(function(wp) {
+      var nextPt = {
+        lat: wp.coords.latitude,
+        lng: wp.coords.longitude,
+        acc: wp.coords.accuracy,
+        heading: wp.coords.heading,
+        speed: wp.coords.speed
+      };
+      if (!compassHasEvent) {
+        if (typeof wp.coords.heading === 'number' && isFinite(wp.coords.heading) && (wp.coords.speed || 0) > 0.5) {
+          userHeading = wp.coords.heading;
+        } else if (prevGpsPt && haversineM(prevGpsPt, nextPt) > 2.5) {
+          userHeading = bearingDeg(prevGpsPt, nextPt);
+        }
+      }
+      prevGpsPt = nextPt;
+      userGps = nextPt;
+      ['d1', 'd2', 'd3'].forEach(function(dk) {
+        var st = states[dk];
+        if (!st.initialized) return;
+        if (st.nav.active && !st.nav.sim) {
+          onNavPositionUpdate(dk, nextPt.lat, nextPt.lng, nextPt.acc, userHeading);
+        } else if (!st.nav.active) {
+          drawGpsDot(dk);
+          syncUiControls(dk);
+        }
+      });
+    }, function() {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+  }
+
+  function speakZh(dayKey, key, text) {
+    var st = states[dayKey];
+    if (!st || !st.nav.voice || !isBrowser() || !window.speechSynthesis) return;
+    if (key && st.nav.spokenKeys[key]) return;
+    if (key) st.nav.spokenKeys[key] = true;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN';
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function unlockSpeechSync() {
+    if (!isBrowser() || !window.speechSynthesis) return;
+    try {
+      var u = new SpeechSynthesisUtterance('');
+      u.lang = 'zh-CN';
+      u.volume = 0;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function requestWakeLock(dayKey) {
+    if (!isBrowser() || !navigator.wakeLock || !navigator.wakeLock.request) return;
+    navigator.wakeLock.request('screen').then(function(wl) {
+      if (states[dayKey].nav.active) {
+        states[dayKey].nav.wakeLock = wl;
+      } else if (wl && wl.release) {
+        wl.release().catch(function() {});
+      }
+    }).catch(function() {});
+  }
+
+  function releaseWakeLock(dayKey) {
+    var wl = states[dayKey].nav.wakeLock;
+    states[dayKey].nav.wakeLock = null;
+    if (wl && wl.release) wl.release().catch(function() {});
+  }
+
+  function getActiveWalkRouteForNav(dayKey) {
+    var st = states[dayKey];
+    if (st.mode === 'mtr') {
+      if (!st.lastMtr) return null;
+      if (st.nav.phase === 'walk_in') return st.lastMtr.walkIn;
+      if (st.nav.phase === 'walk_out') return st.lastMtr.walkOut;
+      return null;
+    }
+    return st.lastRoute;
+  }
+
+  function drawSplitNavPolyline(dayKey, routeObj, proj) {
+    var st = states[dayKey];
+    var L = globalScope.L;
+    if (!st.map || !st.navRouteLayer || !L || !routeObj || !routeObj.pathPts || routeObj.pathPts.length < 2) return;
+    st.navRouteLayer.clearLayers();
+
+    var pts = routeObj.pathPts;
+    var segIdx = Math.max(0, Math.min(pts.length - 2, proj ? proj.segIdx : 0));
+    var pCoord = proj ? [proj.projLat, proj.projLng] : pts[0];
+
+    var passedCoords = pts.slice(0, segIdx + 1);
+    passedCoords.push(pCoord);
+    var remainCoords = [pCoord].concat(pts.slice(segIdx + 1));
+
+    if (passedCoords.length >= 2) {
+      L.polyline(passedCoords, { color: '#94A3B8', weight: 5, dashArray: '4, 6', opacity: 0.72 }).addTo(st.navRouteLayer);
+    }
+    if (remainCoords.length >= 2) {
+      var mainColor = (routeObj.profile === 'driving') ? '#059669' : '#1A73E8';
+      L.polyline(remainCoords, { color: '#FFFFFF', weight: 9, opacity: 0.92 }).addTo(st.navRouteLayer);
+      L.polyline(remainCoords, { color: mainColor, weight: 6, opacity: 0.96 }).addTo(st.navRouteLayer);
+    }
+    L.marker(pts[pts.length - 1], { icon: makePinIcon('终', 'end'), zIndexOffset: 650 }).addTo(st.navRouteLayer);
+  }
+
+  function formatEtaStr(remainMin) {
+    var d = new Date(Date.now() + remainMin * 60000);
+    var hh = ('0' + d.getHours()).slice(-2);
+    var mm = ('0' + d.getMinutes()).slice(-2);
+    return hh + ':' + mm;
+  }
+
+  function renderHudState(dayKey, g, routeObj, pt, farDistM) {
+    var st = states[dayKey];
+    var topEl = document.getElementById('nav-hud-top-' + dayKey);
+    var botEl = document.getElementById('nav-hud-bot-' + dayKey);
+    if (!topEl || !botEl) return;
+
+    var phaseBar = '';
+    if (st.mode === 'mtr' && st.lastMtr) {
+      var ph = st.nav.phase;
+      phaseBar = '<div class="hud-phases">' +
+        '<button type="button" class="hud-phase-btn' + (ph === 'walk_in' ? ' active' : '') + '" onclick="HKNav.setMtrPhase(\'' + dayKey + '\',\'walk_in\')">① 步行进站</button>' +
+        '<button type="button" class="hud-phase-btn' + (ph === 'ride' ? ' active' : '') + '" onclick="HKNav.setMtrPhase(\'' + dayKey + '\',\'ride\')">② 乘港铁</button>' +
+        '<button type="button" class="hud-phase-btn' + (ph === 'walk_out' ? ' active' : '') + '" onclick="HKNav.setMtrPhase(\'' + dayKey + '\',\'walk_out\')">③ 出站步行</button>' +
+        '</div>';
+    }
+
+    var farHtml = '';
+    if (!st.nav.sim && !st.nav.ignoreFar && typeof farDistM === 'number' && farDistM > 5000) {
+      farHtml = '<div class="hud-far-warn">' +
+        '<span>📍 你当前距本段起点约 ' + Math.round(farDistM / 1000) + ' 公里，实时指引已切为演示或待你到香港后跟走</span>' +
+        '<div class="hud-far-btns">' +
+          '<button type="button" onclick="HKNav.startLiveNav(\'' + dayKey + '\', true)">🚶 演示走一遍</button>' +
+          '<button type="button" onclick="HKNav.useCurrentAsOrigin(\'' + dayKey + '\')">📍 仍按当前位置算路</button>' +
+          '<a target="_blank" rel="noopener" href="' + escapeHtml(buildGmapDirUrl(dayKey, pt)) + '">🧭 谷歌App</a>' +
+        '</div>' +
+      '</div>';
+    }
+
+    if (st.mode === 'mtr' && st.nav.phase === 'ride' && st.lastMtr) {
+      var mtr = st.lastMtr.mtr;
+      var segSummary = mtr.segments.map(function(sg, idx) {
+        return (idx > 0 ? ' → 换 ' : '') + '<b style="color:#93C5FD;">' + escapeHtml(sg.lineName) + '</b>（' + escapeHtml(sg.fromStation.name) + ' 坐 ' + sg.stopsCount + ' 站到 ' + escapeHtml(sg.toStation.name) + '）';
+      }).join('');
+      var nextBtn = '<button type="button" class="hud-ride-next" onclick="HKNav.setMtrPhase(\'' + dayKey + '\',\'walk_out\')">已出' + escapeHtml(mtr.toStation.name) + '站，导去终点 →</button>';
+      topEl.innerHTML = phaseBar +
+        '<div class="hud-main-row">' +
+          '<div class="hud-arrow" style="background:#991B1B;border-radius:12px;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center;width:44px;height:44px;">🚇</div>' +
+          '<div class="hud-txt">' +
+            '<div class="hud-dist" style="font-size:20px;">' + escapeHtml(mtr.fromStation.name) + ' → ' + escapeHtml(mtr.toStation.name) + '</div>' +
+            '<div class="hud-main">' + segSummary + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="hud-next" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<span>' + (mtr.exitHint ? ('从 <b>' + escapeHtml(mtr.exitHint) + '</b> 出站') : '按站内指示牌出站') + '</span>' + nextBtn +
+        '</div>' + farHtml;
+
+      botEl.querySelector('.hud-bot-main').textContent = '港铁约 ' + mtr.totalMin + ' 分钟 · 共 ' + mtr.totalStops + ' 站';
+      botEl.querySelector('.hud-bot-sub').textContent = (st.nav.sim ? '模拟港铁阶段 · ' : '') + '下车后点上方「③ 出站步行」继续跟走';
+      var rcRide = document.getElementById('nav-recenter-' + dayKey);
+      if (rcRide) rcRide.classList.toggle('need-recenter', !st.nav.follow);
+      var vcRide = document.getElementById('nav-voice-' + dayKey);
+      if (vcRide) vcRide.textContent = st.nav.voice ? '🔊' : '🔇';
+      updateGoogleFallbackBtn(dayKey);
+      return;
+    }
+
+    if (st.nav.phase === 'port') {
+      var toStop = getStopById(dayKey, st.toId);
+      topEl.innerHTML = '<div class="hud-main-row">' +
+        '<div class="hud-arrow" style="background:#EA580C;border-radius:12px;font-size:20px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;">🚌</div>' +
+        '<div class="hud-txt">' +
+          '<div class="hud-dist" style="font-size:20px;">口岸跨境直通巴接驳</div>' +
+          '<div class="hud-main">前往 ' + escapeHtml(toStop.name) + '</div>' +
+        '</div>' +
+      '</div><div class="hud-next">本段建议乘环岛中港通或 B2P/B3X，点右下角「🧭 谷歌App」也可查看实时班次</div>';
+      botEl.querySelector('.hud-bot-main').textContent = '跨境接驳约 45–60 分钟';
+      botEl.querySelector('.hud-bot-sub').textContent = '过关后按站点指示乘车';
+      return;
+    }
+
+    var arrowSvg = getTurnSvg(g.iconKey);
+    var distBig = g.arrived ? '已到达' : formatLiveDist(g.distToTurnM);
+    var actionLine = g.arrived
+      ? ('已到达 ' + escapeHtml(routeObj.toPt.name || '目的地') + ' 附近')
+      : (escapeHtml(g.actionZh) + (g.road ? (' · 进入 ' + escapeHtml(g.road)) : ''));
+    if (g.offRoute && !g.arrived) {
+      actionLine = '⚠️ 已偏离路线约 ' + Math.round(g.proj.perpDistM) + ' 米 · 请往路线方向靠拢';
+    }
+
+    var nextSub = '';
+    if (g.arrived && st.mode === 'mtr' && st.nav.phase === 'walk_in' && st.lastMtr) {
+      nextSub = '<div class="hud-next" style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span>已到「' + escapeHtml(st.lastMtr.mtr.fromStation.name) + '站」进站口！</span><button type="button" class="hud-ride-next" onclick="HKNav.setMtrPhase(\'' + dayKey + '\',\'ride\')">查看乘车指引 →</button></div>';
+    } else if (g.thenStep) {
+      nextSub = '<div class="hud-next">' + escapeHtml(g.thenStep) + '</div>';
+    }
+
+    topEl.innerHTML = phaseBar +
+      '<div class="hud-main-row">' +
+        '<div class="hud-arrow">' + arrowSvg + '</div>' +
+        '<div class="hud-txt">' +
+          '<div class="hud-dist" id="nav-hud-dist-' + dayKey + '">' + escapeHtml(distBig) + '</div>' +
+          '<div class="hud-main" id="nav-hud-act-' + dayKey + '">' + actionLine + '</div>' +
+        '</div>' +
+      '</div>' + nextSub + farHtml;
+
+    var speedMPerMin = routeObj.profile === 'driving' ? 350 : 72;
+    var remainMin = g.arrived ? 0 : Math.max(1, Math.round(g.remainTotalM / speedMPerMin));
+    botEl.querySelector('.hud-bot-main').textContent = g.arrived ? '已到达终点附近' : ('剩余 ' + remainMin + ' 分钟');
+    botEl.querySelector('.hud-bot-sub').textContent = (st.nav.sim ? '模拟试走中 · ' : '') +
+      (g.arrived ? '请查看周边门牌' : (formatLiveDist(g.remainTotalM) + ' · 预计 ' + formatEtaStr(remainMin) + ' 到达'));
+
+    var rcBtn = document.getElementById('nav-recenter-' + dayKey);
+    if (rcBtn) rcBtn.classList.toggle('need-recenter', !st.nav.follow);
+
+    var vcBtn = document.getElementById('nav-voice-' + dayKey);
+    if (vcBtn) vcBtn.textContent = st.nav.voice ? '🔊' : '🔇';
+
+    updateGoogleFallbackBtn(dayKey, pt);
+  }
+
+  function triggerSpeechForGuidance(dayKey, g) {
+    var st = states[dayKey];
+    if (!st.nav.voice) return;
+    if (g.arrived) {
+      speakZh(dayKey, 'arrived', '已到达目的地附近，本次导航完成');
+      return;
+    }
+    var roadSpeak = g.road ? ('进入' + g.road.replace(/[A-Za-z0-9\- ]+/g, '').trim()) : '';
+    var stepKey = 's' + g.nextStepIdx;
+    if (g.distToTurnM <= 25) {
+      speakZh(dayKey, stepKey + '-20', '前方' + g.actionZh + roadSpeak);
+    } else if (g.distToTurnM <= 85 && g.distToTurnM > 35) {
+      speakZh(dayKey, stepKey + '-80', '前方 ' + formatLiveDist(g.distToTurnM) + g.actionZh + roadSpeak);
+    } else if (!st.nav.spokenKeys[stepKey + '-enter']) {
+      speakZh(dayKey, stepKey + '-enter', '沿当前道路直行 ' + formatLiveDist(g.distToTurnM) + ' 后' + g.actionZh + roadSpeak);
+    }
+  }
+
+  function tryAutoReroute(dayKey, lat, lng, routeObj) {
+    var st = states[dayKey];
+    var now = Date.now();
+    if (now - st.nav.lastRerouteAt < 8000) return;
+    st.nav.lastRerouteAt = now;
+    st.nav.offCount = 0;
+    speakZh(dayKey, 'reroute-' + now, '已偏离路线，正在为您重新规划');
+
+    var targetPt = routeObj.toPt;
+    var prof = routeObj.profile === 'driving' ? 'driving' : 'foot';
+    fetchOsrm(prof, { lat: lat, lng: lng, name: '当前位置' }, targetPt).then(function(newRt) {
+      if (!st.nav.active) return;
+      if (st.mode === 'mtr' && st.lastMtr) {
+        if (st.nav.phase === 'walk_in') st.lastMtr.walkIn = newRt;
+        else if (st.nav.phase === 'walk_out') st.lastMtr.walkOut = newRt;
+      } else {
+        st.lastRoute = newRt;
+      }
+      st.nav.lastAlong = 0;
+      st.nav.spokenKeys = {};
+      onNavPositionUpdate(dayKey, lat, lng, 12, userHeading);
+    });
+  }
+
+  function onNavPositionUpdate(dayKey, lat, lng, acc, heading) {
+    var st = states[dayKey];
+    if (!st || !st.nav.active || !st.map) return;
+
+    var curPt = { lat: lat, lng: lng, acc: acc || 12 };
+    drawGpsDot(dayKey, curPt, heading);
+
+    if (st.mode === 'mtr' && st.nav.phase === 'ride') {
+      renderHudState(dayKey, null, null, curPt, 0);
+      return;
+    }
+    if (st.nav.phase === 'port') {
+      renderHudState(dayKey, null, null, curPt, 0);
+      return;
+    }
+
+    var routeObj = getActiveWalkRouteForNav(dayKey);
+    if (!routeObj || !routeObj.pathPts || routeObj.pathPts.length < 2) return;
+
+    var startPt = { lat: routeObj.pathPts[0][0], lng: routeObj.pathPts[0][1] };
+    var endPt = { lat: routeObj.pathPts[routeObj.pathPts.length - 1][0], lng: routeObj.pathPts[routeObj.pathPts.length - 1][1] };
+    var farDistM = Math.min(haversineM(curPt, startPt), haversineM(curPt, endPt));
+
+    var g = computeLiveGuidance(curPt, routeObj, st.nav.lastAlong);
+    st.nav.lastAlong = g.proj.alongDistM;
+
+    drawSplitNavPolyline(dayKey, routeObj, g.proj);
+    renderHudState(dayKey, g, routeObj, curPt, farDistM);
+    triggerSpeechForGuidance(dayKey, g);
+
+    if (st.nav.follow && st.map) {
+      if (st.nav.sim || farDistM <= 5000 || st.nav.ignoreFar) {
+        st.map.setView([curPt.lat, curPt.lng], Math.max(st.map.getZoom(), 18), { animate: true, duration: 0.3 });
+      }
+    }
+
+    if (!st.nav.sim && !st.nav.ignoreFar && farDistM <= 5000 && g.offRoute && (acc || 20) < 60) {
+      st.nav.offCount++;
+      if (st.nav.offCount >= 2) {
+        tryAutoReroute(dayKey, lat, lng, routeObj);
+      }
+    } else {
+      st.nav.offCount = 0;
+    }
+  }
+
+  function stopSimTimer(dayKey) {
+    var st = states[dayKey];
+    if (st && st.nav.simTimer) {
+      clearInterval(st.nav.simTimer);
+      st.nav.simTimer = null;
+    }
+  }
+
+  function interpolateAtDist(pathPts, cumDist, targetDist) {
+    if (!pathPts || !pathPts.length) return { lat: 0, lng: 0, bearing: 0 };
+    if (pathPts.length === 1 || targetDist <= 0) {
+      var br0 = pathPts.length > 1 ? bearingDeg({ lat: pathPts[0][0], lng: pathPts[0][1] }, { lat: pathPts[1][0], lng: pathPts[1][1] }) : 0;
+      return { lat: pathPts[0][0], lng: pathPts[0][1], bearing: br0 };
+    }
+    var total = cumDist[cumDist.length - 1];
+    if (targetDist >= total) {
+      var n = pathPts.length;
+      var brE = bearingDeg({ lat: pathPts[n - 2][0], lng: pathPts[n - 2][1] }, { lat: pathPts[n - 1][0], lng: pathPts[n - 1][1] });
+      return { lat: pathPts[n - 1][0], lng: pathPts[n - 1][1], bearing: brE };
+    }
+    for (var i = 0; i < cumDist.length - 1; i++) {
+      if (targetDist >= cumDist[i] && targetDist <= cumDist[i + 1]) {
+        var segLen = Math.max(0.01, cumDist[i + 1] - cumDist[i]);
+        var t = (targetDist - cumDist[i]) / segLen;
+        var a = pathPts[i], b = pathPts[i + 1];
+        return {
+          lat: a[0] + t * (b[0] - a[0]),
+          lng: a[1] + t * (b[1] - a[1]),
+          bearing: bearingDeg({ lat: a[0], lng: a[1] }, { lat: b[0], lng: b[1] })
+        };
+      }
+    }
+    return { lat: pathPts[0][0], lng: pathPts[0][1], bearing: 0 };
+  }
+
+  function runSimOnActiveRoute(dayKey) {
+    var st = states[dayKey];
+    stopSimTimer(dayKey);
+    var routeObj = getActiveWalkRouteForNav(dayKey);
+    if (!routeObj || !routeObj.pathPts || routeObj.pathPts.length < 2) return;
+
+    var totalLen = routeObj.cumDist[routeObj.cumDist.length - 1] || 100;
+    var stepAdvanceM = Math.max(3.8, Math.min(8, totalLen / 45));
+    st.nav.simDist = 0;
+    st.nav.lastAlong = 0;
+
+    var p0 = interpolateAtDist(routeObj.pathPts, routeObj.cumDist, 0);
+    onNavPositionUpdate(dayKey, p0.lat, p0.lng, 8, p0.bearing);
+
+    st.nav.simTimer = setInterval(function() {
+      if (!st.nav.active || !st.nav.sim) {
+        stopSimTimer(dayKey);
+        return;
+      }
+      st.nav.simDist += stepAdvanceM;
+      if (st.nav.simDist >= totalLen) {
+        st.nav.simDist = totalLen;
+        var pEnd = interpolateAtDist(routeObj.pathPts, routeObj.cumDist, totalLen);
+        onNavPositionUpdate(dayKey, pEnd.lat, pEnd.lng, 8, pEnd.bearing);
+        stopSimTimer(dayKey);
+        if (st.mode === 'mtr' && st.nav.phase === 'walk_in') {
+          setTimeout(function() {
+            if (st.nav.active && st.nav.sim && st.nav.phase === 'walk_in') {
+              HKNav.setMtrPhase(dayKey, 'ride');
+            }
+          }, 1400);
+        }
+        return;
+      }
+      var pCur = interpolateAtDist(routeObj.pathPts, routeObj.cumDist, st.nav.simDist);
+      onNavPositionUpdate(dayKey, pCur.lat, pCur.lng, 8, pCur.bearing);
+    }, 350);
   }
 
   function syncUiControls(dayKey) {
@@ -601,6 +1383,11 @@
         mbtns[j].classList.toggle('active', mbtns[j].getAttribute('data-mode') === st.mode);
       }
     }
+
+    var startBar = document.getElementById('nav-startbar-' + dayKey);
+    if (startBar) {
+      startBar.style.display = (st.mode === 'overview') ? 'none' : 'grid';
+    }
     updateGoogleFallbackBtn(dayKey);
   }
 
@@ -615,9 +1402,12 @@
     var seq = ++st.renderSeq;
     var lg = st.layerGroup;
     lg.clearLayers();
+    if (st.navRouteLayer) st.navRouteLayer.clearLayers();
 
     var stops = DAY_STOPS[dayKey];
     if (st.mode === 'overview') {
+      st.lastRoute = null;
+      st.lastMtr = null;
       var lineCoords = [];
       for (var i = 0; i < stops.length; i++) {
         var s = stops[i];
@@ -639,7 +1429,7 @@
       setPanel(
         dayKey,
         '<span class="m-badge mb-all">🗺️ 全天总览</span>',
-        '共 ' + stops.length + ' 个点位，点地图上任意大头针或上方编号，立刻在页内算路！',
+        '共 ' + stops.length + ' 个点位，点地图上任意大头针或上方编号，即可开始实时跟走！',
         [],
         false
       );
@@ -649,24 +1439,26 @@
     var fromPt = getFromPoint(dayKey);
     var toStop = getStopById(dayKey, st.toId);
     if (fromPt.id && toStop.id && fromPt.id === toStop.id && !fromPt.isGps) {
-      setPanel(dayKey, '<span class="m-badge mb-walk">📍 已在终点</span>', '起点和终点相同，请在下方切换起点或目的地', [], false);
+      st.lastRoute = null;
+      setPanel(dayKey, '<span class="m-badge mb-walk">📍 已在终点</span>', '起点和终点相同，请在上方切换起点或目的地', [], false);
       st.map.setView([toStop.lat, toStop.lng], 17);
       L.marker([toStop.lat, toStop.lng], { icon: makePinIcon('终', 'end') }).addTo(lg);
       return;
     }
 
-    // 起点与终点标记
     L.marker([fromPt.lat, fromPt.lng], { icon: makePinIcon('起', 'start'), zIndexOffset: 500 }).addTo(lg).bindTooltip(fromPt.name || '起点');
     L.marker([toStop.lat, toStop.lng], { icon: makePinIcon('终', 'end'), zIndexOffset: 500 }).addTo(lg).bindTooltip(toStop.name);
 
     if (st.mode === 'walking' || st.mode === 'driving') {
+      st.lastMtr = null;
       var isWalk = (st.mode === 'walking');
       var badge = isWalk ? '<span class="m-badge mb-walk">🚶 步行</span>' : '<span class="m-badge mb-drive">🚗 打车/开车</span>';
       setPanel(dayKey, badge, '正在计算真实香港街道' + (isWalk ? '步行' : '驾车') + '路线...', [], false);
       st.map.fitBounds(L.latLngBounds([[fromPt.lat, fromPt.lng], [toStop.lat, toStop.lng]]), { padding: [44, 44] });
 
-      fetchOsrm(isWalk ? 'foot' : 'driving', fromPt, toStop).then(function(rt) {
-        if (seq !== st.renderSeq) return;
+      return fetchOsrm(isWalk ? 'foot' : 'driving', fromPt, toStop).then(function(rt) {
+        if (seq !== st.renderSeq) return rt;
+        st.lastRoute = rt;
         L.polyline(rt.coords, {
           color: isWalk ? '#1A73E8' : '#059669',
           weight: 5,
@@ -682,12 +1474,14 @@
         var note = rt.ok ? '' : '（离线方位线）';
         var sum = (isWalk ? '步行约 ' : '车程约 ') + rt.durationMin + ' 分钟 · ' + formatDist(rt.distanceM) + extra + note;
         setPanel(dayKey, badge, sum, rt.steps, true);
+        return rt;
       });
-      return;
     }
 
     // 🚇 港铁 / 口岸巴 / 叮叮 模式
+    st.lastRoute = null;
     if (isNearPort(fromPt) !== isNearPort(toStop)) {
+      st.lastMtr = null;
       var portLine = [[fromPt.lat, fromPt.lng], [toStop.lat, toStop.lng]];
       L.polyline(portLine, { color: '#EA580C', weight: 4, dashArray: '8, 6', opacity: 0.9 }).addTo(lg);
       st.map.fitBounds(L.latLngBounds(portLine), { padding: [42, 42] });
@@ -709,17 +1503,16 @@
         stepsPort,
         true
       );
-      return;
+      return Promise.resolve({ isPort: true });
     }
 
     var mtr = calcMtrRoute(fromPt, toStop, toStop.id);
     if (!mtr) {
       setPanel(dayKey, '<span class="m-badge mb-walk">🚶 建议步行</span>', '起终点很近（步行 5 分钟内），直接走过去更快！', [], false);
-      renderMapRouteModeFallback(dayKey, fromPt, toStop);
-      return;
+      states[dayKey].mode = 'walking';
+      return renderMapRoute(dayKey);
     }
 
-    // 如果两站之间步行比港铁快得多（且在 12 分钟内），给出友好提醒但仍画出真实港铁
     var boundsPts = [[fromPt.lat, fromPt.lng], [toStop.lat, toStop.lng]];
     for (var sIdx = 0; sIdx < mtr.segments.length; sIdx++) {
       var seg = mtr.segments[sIdx];
@@ -743,16 +1536,6 @@
 
     st.map.fitBounds(L.latLngBounds(boundsPts), { padding: [40, 40] });
 
-    // 同时拉取进站步行与出站步行真实街道折线
-    Promise.all([
-      fetchOsrm('foot', fromPt, mtr.fromStation),
-      fetchOsrm('foot', mtr.toStation, toStop)
-    ]).then(function(walks) {
-      if (seq !== st.renderSeq) return;
-      L.polyline(walks[0].coords, { color: '#1A73E8', weight: 3.5, dashArray: '4, 6', opacity: 0.85 }).addTo(lg);
-      L.polyline(walks[1].coords, { color: '#1A73E8', weight: 3.5, dashArray: '4, 6', opacity: 0.85 }).addTo(lg);
-    });
-
     var stepList = [];
     if (isWanChaiToCwb(fromPt, toStop)) {
       stepList.push('<b>🚃 体验首选（港岛叮叮车）：</b>走 2 分钟到庄士敦道 <b>「柯布连道」电车站</b> 乘东行叮叮车（HK$3.3，冲上二层前排！），坐 <b>4 站到「波斯富街」</b>（SOGO 旁）即到！');
@@ -770,11 +1553,19 @@
       ? '叮叮车 4 站 (HK$3.3) / 或港铁 1 站，约 10–15 分钟'
       : ('约 ' + mtr.totalMin + ' 分钟 · ' + firstSeg.lineName + ' ' + mtr.totalStops + ' 站' + (mtr.segments.length > 1 ? '（含换乘）' : '') + ' · ' + mtr.fromStation.name + '→' + mtr.toStation.name + (mtr.exitHint ? ' ' + mtr.exitHint : ''));
     setPanel(dayKey, '<span class="m-badge mb-mtr">🚇 港铁路线</span>', sumTxt, stepList, true);
-  }
 
-  function renderMapRouteModeFallback(dayKey, fromPt, toStop) {
-    states[dayKey].mode = 'walking';
-    renderMapRoute(dayKey);
+    var fromStationPt = { lat: mtr.fromStation.lat, lng: mtr.fromStation.lng, name: mtr.fromStation.name + '港铁站' };
+    var toStationPt = { lat: mtr.toStation.lat, lng: mtr.toStation.lng, name: mtr.toStation.name + '港铁站' };
+    return Promise.all([
+      fetchOsrm('foot', fromPt, fromStationPt),
+      fetchOsrm('foot', toStationPt, toStop)
+    ]).then(function(walks) {
+      if (seq !== st.renderSeq) return null;
+      L.polyline(walks[0].coords, { color: '#1A73E8', weight: 3.5, dashArray: '4, 6', opacity: 0.85 }).addTo(lg);
+      L.polyline(walks[1].coords, { color: '#1A73E8', weight: 3.5, dashArray: '4, 6', opacity: 0.85 }).addTo(lg);
+      st.lastMtr = { mtr: mtr, walkIn: walks[0], walkOut: walks[1], toStop: toStop };
+      return st.lastMtr;
+    });
   }
 
   function initLeafletForDay(dayKey) {
@@ -787,11 +1578,21 @@
     var map = L.map(el, { zoomControl: true, attributionControl: false }).setView([firstStop.lat, firstStop.lng], 15);
     var base = createTileLayer(st.baseType).addTo(map);
     var lg = L.layerGroup().addTo(map);
+    var nrl = L.layerGroup().addTo(map);
     var gl = L.layerGroup().addTo(map);
+
+    map.on('dragstart', function() {
+      if (st.nav.active && st.nav.follow) {
+        st.nav.follow = false;
+        var rc = document.getElementById('nav-recenter-' + dayKey);
+        if (rc) rc.classList.add('need-recenter');
+      }
+    });
 
     st.map = map;
     st.baseLayer = base;
     st.layerGroup = lg;
+    st.navRouteLayer = nrl;
     st.gpsLayer = gl;
     st.initialized = true;
     renderMapRoute(dayKey);
@@ -832,7 +1633,29 @@
         '<button class="mode-pill" type="button" data-mode="mtr" onclick="HKNav.setMode(\'' + dayKey + '\',\'mtr\')">🚇 港铁</button>' +
         '<button class="mode-pill" type="button" data-mode="driving" onclick="HKNav.setMode(\'' + dayKey + '\',\'driving\')">🚗 打车</button>' +
       '</div>' +
-      '<div class="nav-canvas" id="nav-map-' + dayKey + '"></div>' +
+      '<div class="nav-start-bar" id="nav-startbar-' + dayKey + '">' +
+        '<button class="btn-nav-go" type="button" id="nav-go-' + dayKey + '" onclick="HKNav.startLiveNav(\'' + dayKey + '\', false)">▶ 开始实时导航</button>' +
+        '<button class="btn-nav-sim" type="button" id="nav-sim-' + dayKey + '" onclick="HKNav.startLiveNav(\'' + dayKey + '\', true)">🚶 模拟试走</button>' +
+      '</div>' +
+      '<div class="nav-stage">' +
+        '<div class="live-hud-top" id="nav-hud-top-' + dayKey + '"></div>' +
+        '<div class="nav-canvas" id="nav-map-' + dayKey + '"></div>' +
+        '<div class="nav-fab-col">' +
+          '<button type="button" class="nav-fab" id="nav-recenter-' + dayKey + '" title="居中跟随" onclick="HKNav.recenter(\'' + dayKey + '\')">🎯</button>' +
+          '<button type="button" class="nav-fab" id="nav-voice-' + dayKey + '" title="语音播报" onclick="HKNav.toggleVoice(\'' + dayKey + '\')">🔊</button>' +
+          '<button type="button" class="nav-fab" title="切换底图" onclick="HKNav.cycleBase(\'' + dayKey + '\')">🛰️</button>' +
+        '</div>' +
+        '<div class="live-hud-bottom" id="nav-hud-bot-' + dayKey + '">' +
+          '<div class="hud-bot-info">' +
+            '<div class="hud-bot-main">计算路线中...</div>' +
+            '<div class="hud-bot-sub">实时跟走准备中</div>' +
+          '</div>' +
+          '<div class="hud-bot-acts">' +
+            '<a class="hud-btn-gapp" id="nav-hud-gapp-' + dayKey + '" target="_blank" rel="noopener" href="#">🧭 谷歌App</a>' +
+            '<button type="button" class="hud-btn-stop" onclick="HKNav.stopLiveNav(\'' + dayKey + '\')">结束</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
       '<div class="nav-panel">' +
         '<div class="nav-sum-row">' +
           '<div class="nav-sum-txt" id="nav-sum-' + dayKey + '"></div>' +
@@ -842,10 +1665,43 @@
       '</div>';
   }
 
+  function enterActiveUi(dayKey) {
+    var studio = document.getElementById('map-studio-' + dayKey);
+    if (studio) studio.classList.add('nav-active');
+    if (isBrowser()) document.body.style.overflow = 'hidden';
+    var st = states[dayKey];
+    if (st && st.map) {
+      setTimeout(function() { st.map.invalidateSize(); }, 80);
+    }
+  }
+
+  function exitActiveUi(dayKey) {
+    var studio = document.getElementById('map-studio-' + dayKey);
+    if (studio) studio.classList.remove('nav-active');
+    var st = states[dayKey];
+    if (isBrowser()) {
+      document.body.style.overflow = (st && st.fullscreen) ? 'hidden' : '';
+    }
+    if (st && st.map) {
+      setTimeout(function() {
+        st.map.invalidateSize();
+        renderMapRoute(dayKey);
+      }, 100);
+    }
+  }
+
   var HKNav = {
     DAY_STOPS: DAY_STOPS,
     LINE_COLORS: LINE_COLORS,
     calcMtrRoute: calcMtrRoute,
+    _test: {
+      bearingDeg: bearingDeg,
+      buildNavPath: buildNavPath,
+      projectOnPath: projectOnPath,
+      computeLiveGuidance: computeLiveGuidance,
+      formatLiveDist: formatLiveDist,
+      getTurnSvg: getTurnSvg
+    },
 
     initAll: function() {
       if (!isBrowser()) return;
@@ -869,6 +1725,7 @@
     setOverview: function(dayKey) {
       var st = states[dayKey];
       if (!st) return;
+      if (st.nav.active) this.stopLiveNav(dayKey);
       st.mode = 'overview';
       this.ensureLoaded(dayKey);
       renderMapRoute(dayKey);
@@ -877,6 +1734,7 @@
     goToStop: function(dayKey, stopId) {
       var st = states[dayKey];
       if (!st) return;
+      if (st.nav.active) this.stopLiveNav(dayKey);
       var target = getStopById(dayKey, stopId);
       var idx = getStopIndex(dayKey, target.id);
       st.toId = target.id;
@@ -898,6 +1756,7 @@
     setMode: function(dayKey, mode) {
       var st = states[dayKey];
       if (!st) return;
+      if (st.nav.active) this.stopLiveNav(dayKey);
       st.mode = mode;
       st.stepsOpen = false;
       this.ensureLoaded(dayKey);
@@ -977,8 +1836,13 @@
           userGps = {
             lat: pos.coords.latitude,
             lng: pos.coords.longitude,
-            acc: pos.coords.accuracy
+            acc: pos.coords.accuracy,
+            heading: pos.coords.heading,
+            speed: pos.coords.speed
           };
+          if (typeof pos.coords.heading === 'number' && isFinite(pos.coords.heading)) {
+            userHeading = pos.coords.heading;
+          }
           if (btn) btn.textContent = '📍 已定位';
           st.fromKey = 'gps';
           self.ensureLoaded(dayKey);
@@ -988,20 +1852,182 @@
           } else {
             renderMapRoute(dayKey);
           }
-          if (gpsWatchId === null && navigator.geolocation.watchPosition) {
-            gpsWatchId = navigator.geolocation.watchPosition(function(wp) {
-              userGps = { lat: wp.coords.latitude, lng: wp.coords.longitude, acc: wp.coords.accuracy };
-              ['d1', 'd2', 'd3'].forEach(function(dk) {
-                if (states[dk].initialized) drawGpsDot(dk);
-              });
-            }, function() {}, { enableHighAccuracy: true, maximumAge: 15000 });
-          }
+          ensureGpsWatch();
         },
         function() {
           if (btn) btn.textContent = '📍 未授权';
         },
-        { enableHighAccuracy: true, timeout: 8000, maximumAge: 20000 }
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
       );
+    },
+
+    startLiveNav: function(dayKey, isSim) {
+      var st = states[dayKey];
+      if (!st) return;
+      if (st.mode === 'overview') st.mode = 'walking';
+      this.ensureLoaded(dayKey);
+
+      unlockSpeechSync();
+      if (!isSim) {
+        startCompass(true);
+        ensureGpsWatch();
+        requestWakeLock(dayKey);
+      }
+
+      stopSimTimer(dayKey);
+      st.nav.active = true;
+      st.nav.sim = !!isSim;
+      st.nav.follow = true;
+      st.nav.lastAlong = 0;
+      st.nav.offCount = 0;
+      st.nav.spokenKeys = {};
+      st.nav.ignoreFar = false;
+
+      enterActiveUi(dayKey);
+
+      var self = this;
+      var readyPromise;
+      if (st.mode === 'mtr') {
+        st.nav.phase = 'walk_in';
+        readyPromise = st.lastMtr ? Promise.resolve(st.lastMtr) : renderMapRoute(dayKey);
+      } else {
+        st.nav.phase = 'route';
+        readyPromise = st.lastRoute ? Promise.resolve(st.lastRoute) : renderMapRoute(dayKey);
+      }
+
+      Promise.resolve(readyPromise).then(function(res) {
+        if (!st.nav.active) return;
+        if (res && res.isPort) {
+          st.nav.phase = 'port';
+          renderHudState(dayKey, null, null, getFromPoint(dayKey), 0);
+          return;
+        }
+        if (st.mode === 'mtr' && !st.lastMtr) {
+          st.mode = 'walking';
+          return self.startLiveNav(dayKey, isSim);
+        }
+        var activeRt = getActiveWalkRouteForNav(dayKey);
+        if (!activeRt) {
+          if (st.mode === 'mtr') {
+            st.nav.phase = 'ride';
+            renderHudState(dayKey, null, null, getFromPoint(dayKey), 0);
+          }
+          return;
+        }
+        if (st.nav.sim) {
+          runSimOnActiveRoute(dayKey);
+        } else {
+          var initPt = userGps || getFromPoint(dayKey);
+          onNavPositionUpdate(dayKey, initPt.lat, initPt.lng, initPt.acc || 18, userHeading);
+          if (!userGps && navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(pos) {
+              userGps = {
+                lat: pos.coords.latitude,
+                lng: pos.coords.longitude,
+                acc: pos.coords.accuracy,
+                heading: pos.coords.heading,
+                speed: pos.coords.speed
+              };
+              if (st.nav.active && !st.nav.sim) {
+                onNavPositionUpdate(dayKey, userGps.lat, userGps.lng, userGps.acc, userHeading);
+              }
+            }, function() {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 8000 });
+          }
+        }
+      });
+    },
+
+    stopLiveNav: function(dayKey) {
+      var st = states[dayKey];
+      if (!st) return;
+      stopSimTimer(dayKey);
+      st.nav.active = false;
+      st.nav.sim = false;
+      releaseWakeLock(dayKey);
+      if (isBrowser() && window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      if (st.navRouteLayer) st.navRouteLayer.clearLayers();
+      exitActiveUi(dayKey);
+    },
+
+    setMtrPhase: function(dayKey, phase) {
+      var st = states[dayKey];
+      if (!st || !st.nav.active || !st.lastMtr) return;
+      stopSimTimer(dayKey);
+      st.nav.phase = phase;
+      st.nav.lastAlong = 0;
+      st.nav.spokenKeys = {};
+      if (st.navRouteLayer) st.navRouteLayer.clearLayers();
+
+      if (phase === 'ride') {
+        var mtr = st.lastMtr.mtr;
+        var bPts = [];
+        for (var i = 0; i < mtr.segments.length; i++) {
+          for (var j = 0; j < mtr.segments[i].stations.length; j++) {
+            bPts.push([mtr.segments[i].stations[j].lat, mtr.segments[i].stations[j].lng]);
+          }
+        }
+        if (st.map && bPts.length) st.map.fitBounds(globalScope.L.latLngBounds(bPts), { padding: [70, 50] });
+        renderHudState(dayKey, null, null, userGps || getFromPoint(dayKey), 0);
+        speakZh(dayKey, 'mtr-ride', '请搭乘' + mtr.segments[0].lineName + '，从' + mtr.fromStation.name + '坐到' + mtr.toStation.name);
+        return;
+      }
+
+      if (st.nav.sim) {
+        runSimOnActiveRoute(dayKey);
+      } else {
+        var rt = getActiveWalkRouteForNav(dayKey);
+        var pt = userGps || (rt ? rt.fromPt : getFromPoint(dayKey));
+        onNavPositionUpdate(dayKey, pt.lat, pt.lng, pt.acc || 18, userHeading);
+      }
+    },
+
+    recenter: function(dayKey) {
+      var st = states[dayKey];
+      if (!st || !st.map) return;
+      st.nav.follow = true;
+      var rc = document.getElementById('nav-recenter-' + dayKey);
+      if (rc) rc.classList.remove('need-recenter');
+      var rt = getActiveWalkRouteForNav(dayKey);
+      var pt = null;
+      if (st.nav.sim && rt) {
+        pt = interpolateAtDist(rt.pathPts, rt.cumDist, st.nav.simDist);
+      } else if (userGps) {
+        pt = userGps;
+      } else if (rt) {
+        pt = rt.fromPt;
+      }
+      if (pt) {
+        st.map.setView([pt.lat, pt.lng], Math.max(st.map.getZoom(), 18), { animate: true });
+      }
+    },
+
+    toggleVoice: function(dayKey) {
+      var st = states[dayKey];
+      if (!st) return;
+      st.nav.voice = !st.nav.voice;
+      var vcBtn = document.getElementById('nav-voice-' + dayKey);
+      if (vcBtn) vcBtn.textContent = st.nav.voice ? '🔊' : '🔇';
+      if (!st.nav.voice && isBrowser() && window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+    },
+
+    useCurrentAsOrigin: function(dayKey) {
+      var st = states[dayKey];
+      if (!st) return;
+      st.nav.ignoreFar = true;
+      st.fromKey = 'gps';
+      var self = this;
+      renderMapRoute(dayKey).then(function() {
+        if (st.nav.active && userGps) {
+          onNavPositionUpdate(dayKey, userGps.lat, userGps.lng, userGps.acc, userHeading);
+          if (st.map) st.map.setView([userGps.lat, userGps.lng], 15, { animate: true });
+        } else {
+          self.recenter(dayKey);
+        }
+      });
     }
   };
 
