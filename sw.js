@@ -1,5 +1,14 @@
-const VERSION = 'hk-20261211-v6';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
+const VERSION = 'hk-20261211-v7';
+const FILES = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon-180.png',
+  './icon-512.png',
+  './leaflet.css',
+  './leaflet.js',
+  './hk-nav.js'
+];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

@@ -12,9 +12,9 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
   <link rel="icon" type="image/png" href="./icon-180.png">
-  <link rel="preconnect" href="https://www.google.com">
-  <link rel="preconnect" href="https://maps.googleapis.com">
-  <link rel="preconnect" href="https://maps.gstatic.com">
+  <link rel="preconnect" href="https://mt1.google.com">
+  <link rel="preconnect" href="https://routing.openstreetmap.de">
+  <link rel="stylesheet" href="./leaflet.css">
   <title>香港吃喝购物行程攻略 · 12月11-13日</title>
   <style>
     :root {
@@ -374,7 +374,7 @@
       text-overflow: ellipsis;
     }
 
-    /* 页内内置谷歌地图导航台 */
+    /* 页内真·互动导航地图（Leaflet + 97站港铁 + OSRM实路 + GPS） */
     .map-studio {
       background: var(--card);
       border: 1px solid rgba(26, 115, 232, 0.24);
@@ -384,34 +384,59 @@
       box-shadow: var(--shadow);
     }
 
-    .map-hd {
+    .map-studio.fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      margin: 0;
+      border-radius: 0;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      padding: calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));
+      background: #FFFFFF;
+    }
+
+    .map-studio.fullscreen > div:first-child {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .map-studio.fullscreen .map-app-bar {
+      display: none;
+    }
+
+    .nav-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       margin-bottom: 8px;
+      flex-wrap: wrap;
     }
 
-    .map-hd-title {
+    .nav-title {
       font-size: 14.5px;
       font-weight: 700;
       color: var(--text);
-      min-width: 0;
+      white-space: nowrap;
     }
 
-    .map-tools {
+    .nav-actions {
       display: flex;
-      gap: 6px;
+      gap: 4px;
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
 
-    .map-mini-btn {
+    .nav-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      min-height: 30px;
-      padding: 0 9px;
+      min-height: 29px;
+      padding: 0 8px;
       border-radius: 8px;
       border: 1px solid var(--border-strong);
       background: var(--bg);
@@ -424,10 +449,10 @@
       cursor: pointer;
     }
 
-    .map-mini-btn.primary {
+    .nav-btn.primary {
       background: var(--gmap-soft);
       color: var(--gmap);
-      border-color: rgba(26, 115, 232, 0.3);
+      border-color: rgba(26, 115, 232, 0.35);
     }
 
     .leg-strip {
@@ -446,7 +471,7 @@
 
     .leg-chip {
       flex: 0 0 auto;
-      min-height: 32px;
+      min-height: 31px;
       padding: 4px 10px;
       border-radius: 999px;
       border: 1px solid var(--border-strong);
@@ -466,7 +491,96 @@
       box-shadow: 0 2px 6px rgba(26, 115, 232, 0.25);
     }
 
-    .leg-guide {
+    .od-bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .od-col {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 2px 6px;
+      min-width: 0;
+    }
+
+    .od-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-3);
+      flex-shrink: 0;
+    }
+
+    .od-select {
+      width: 100%;
+      min-width: 0;
+      height: 32px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 600;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .od-arrow {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-3);
+    }
+
+    .mode-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .mode-pill {
+      min-height: 34px;
+      padding: 0 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #FFFFFF;
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .mode-pill.active {
+      background: #18181B;
+      border-color: #18181B;
+      color: #FFFFFF;
+    }
+
+    .nav-canvas {
+      width: 100%;
+      height: 310px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #EAECEF;
+      z-index: 1;
+    }
+
+    .map-studio.fullscreen .nav-canvas {
+      flex: 1;
+      height: auto;
+      min-height: 200px;
+    }
+
+    .nav-panel {
+      margin-top: 8px;
       background: #F4F7FC;
       border-left: 3px solid var(--gmap);
       border-radius: 0 10px 10px 0;
@@ -474,7 +588,58 @@
       font-size: 12.5px;
       line-height: 1.5;
       color: #1E3A5F;
-      margin-bottom: 8px;
+    }
+
+    .nav-sum-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .nav-sum-txt {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .nav-tog-btn {
+      flex-shrink: 0;
+      min-height: 26px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(26, 115, 232, 0.35);
+      background: #FFFFFF;
+      color: var(--gmap);
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .nav-steps-box {
+      display: none;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(26, 115, 232, 0.25);
+      max-height: 170px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .nav-steps-box.open {
+      display: block;
+    }
+
+    .nav-step-ol {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .nav-step-ol li {
+      margin-bottom: 4px;
     }
 
     .m-badge {
@@ -484,107 +649,57 @@
       border-radius: 6px;
       font-size: 11px;
       font-weight: 700;
-      margin-right: 6px;
-      vertical-align: baseline;
+      margin-right: 4px;
     }
 
     .mb-all { background: var(--gmap); color: #FFFFFF; }
     .mb-walk { background: #DCFCE7; color: #166534; }
     .mb-mtr { background: #FEE2E2; color: #991B1B; }
-    .mb-tram { background: #CCFBF1; color: #115E59; }
     .mb-bus { background: #FEF3C7; color: #92400E; }
     .mb-drive { background: #E4E4E7; color: #27272A; }
 
-    .leg-ctrl {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-
-    .leg-nav-btn {
-      min-height: 30px;
-      padding: 0 9px;
-      border-radius: 8px;
-      border: 1px solid var(--border-strong);
-      background: #FFFFFF;
-      color: var(--text-2);
-      font-size: 11.5px;
-      font-weight: 600;
-      font-family: inherit;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-
-    .leg-nav-btn:disabled {
-      opacity: 0.4;
-      cursor: default;
-    }
-
-    .mode-switch {
-      display: inline-flex;
-      background: var(--bg);
-      padding: 2px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      gap: 2px;
-    }
-
-    .mode-btn {
-      min-height: 26px;
-      padding: 0 8px;
-      border-radius: 6px;
-      border: none;
+    /* Leaflet 自定义大头针与 GPS 蓝点 */
+    .hk-pin-wrap, .hk-tag-wrap, .gps-dot-wrap {
       background: transparent;
-      color: var(--text-2);
-      font-size: 11.5px;
-      font-weight: 600;
-      font-family: inherit;
-      white-space: nowrap;
-      cursor: pointer;
+      border: none;
     }
 
-    .mode-btn.active {
-      background: #FFFFFF;
-      color: var(--gmap);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-    }
-
-    .map-frame-wrap {
-      position: relative;
-      width: 100%;
-      height: 300px;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid var(--border-strong);
-      background: #EAECEF;
-      transition: height 0.2s ease;
-    }
-
-    .map-frame-wrap.expanded {
-      height: 460px;
-    }
-
-    .map-loading {
-      position: absolute;
-      inset: 0;
+    .hk-pin {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: #C4272D;
+      color: #FFFFFF;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 12.5px;
-      color: var(--text-3);
-      pointer-events: none;
-      z-index: 1;
+      font-size: 11.5px;
+      font-weight: 800;
     }
 
-    .map-iframe {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      height: 100%;
-      border: 0;
-      display: block;
+    .hk-pin.start { background: #15803D; }
+    .hk-pin.end { background: #1A73E8; }
+
+    .hk-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+    }
+
+    .gps-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #1A73E8;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 0 0 4px rgba(26, 115, 232, 0.25);
     }
 
     .map-app-bar {
@@ -1660,6 +1775,8 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="./leaflet.js"></script>
+<script src="./hk-nav.js"></script>
 <script>
 (function() {
   // ===== 1. 安全 localStorage 封装（兼容 file:// 隐私限制） =====
@@ -2557,7 +2674,7 @@
       var isLan = (window.location.port === '8765');
       box.innerHTML = '<strong>🌐 ' + (isLan ? '当前为局域网 WAP 访问：' : '当前为公网手机网页 (PWA)：') + '</strong><br>' +
         '<code style="word-break:break-all;font-size:12.5px;">' + escapeHtml(url) + '</code><br>' +
-        (isLan ? '当前走的是家里同一 Wi-Fi 局域网，出门前记得按下方说明保存！' : '首次打开后自动离线缓存！iPhone 点底部「分享 → 添加到主屏幕」，进地铁或断网也能秒开；小米可直接浏览器收藏或点下方下载离线版。');
+        (isLan ? '当前走的是家里同一 Wi-Fi 局域网，出门前记得按下方说明保存！' : '首次打开后自动离线缓存（含香港全网港铁图与坐标），进地铁没信号也能随时算港铁路线！');
       row.style.display = 'flex';
       copyBtn.style.display = 'inline-flex';
       dlBtn.href = isLan ? '/download' : './index.html';
@@ -2569,268 +2686,10 @@
     }
   }
 
-  // ===== 10. 页内内置谷歌实景地图（分天 + 逐段步行/港铁切换） =====
-  var MAP_ROUTES = {
-    d1: {
-      title: 'Day 1 谷歌实景图',
-      overviewStops: [
-        '倫敦大酒樓 香港旺角彌敦道612號',
-        '香港旺角彌敦道607號新興大廈',
-        '信和中心 香港旺角彌敦道582號',
-        '嘉多娜餅屋 香港油麻地碧街54號',
-        'Apple Canton Road 100 Canton Road Tsim Sha Tsui Hong Kong',
-        'TWIST The Sun Arcade 28 Canton Road Tsim Sha Tsui Hong Kong',
-        '金英化妝藥房 香港尖沙咀厚福街13號',
-        '尖沙咀天星碼頭 香港',
-        '雞煲皇 香港紅磡蕪湖街123號'
-      ],
-      overviewGuide: 'Day 1 香港市区全部 9 站总览（按先后顺序连线）：旺角 → 油麻地 → 尖沙咀 → 红磡。横滑点上方分段胶囊，直接查看每段步行/港铁精细路线！',
-      legs: [
-        { cardId: 'd1-1', short: '① 广州→人才公园', badge: '🚗 自驾', cls: 'mb-drive', mode: 'd', from: '广州市天河区', to: '深圳人才公园二期停车场 深圳市科苑南路3329号', guide: '广深沿江/广深高速约1.5–2小时，免预约直接停71号车位附近' },
-        { cardId: 'd1-2', short: '② 停车→深圳湾', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '深圳人才公园二期停车场 深圳市科苑南路3329号', to: '深圳湾口岸 深圳市南山区', guide: '出停车场直接步行过马路即进深圳湾口岸旅检大楼（5–10分钟）' },
-        { cardId: 'd1-3', short: '③ 口岸→旺角', badge: '🚌 口岸巴', cls: 'mb-bus', mode: 'r', from: '深圳灣口岸', to: '旺角上海街525號東海閣 香港', guide: '环岛中港通直达旺角朗豪坊（45–60分，¥55）；或B2P坐1站天水围转屯马线+荃湾线' },
-        { cardId: 'd1-4', short: '④ 朗豪坊→午饭', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '旺角上海街525號東海閣 香港', to: '倫敦大酒樓 香港旺角彌敦道612號', guide: '下直通巴向东走4分钟到弥敦道612号伦敦大酒楼（2/3楼推车点心，14点少排队）' },
-        { cardId: 'd1-5', short: '⑤ 午饭→旅馆', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '倫敦大酒樓 香港旺角彌敦道612號', to: '香港旺角彌敦道607號新興大廈', guide: '过弥敦道斜对面走2分钟即到新兴大厦（旺角站E1出口旁）办入住' },
-        { cardId: 'd1-6', short: '⑥ 旅馆→信和', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '香港旺角彌敦道607號新興大廈', to: '信和中心 香港旺角彌敦道582號', guide: '沿弥敦道往南直走3分钟即到信和中心（顺逛星际城市/旺角道天桥）' },
-        { cardId: 'd1-7', short: '⑦ 信和→嘉多娜', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '信和中心 香港旺角彌敦道582號', to: '嘉多娜餅屋 香港油麻地碧街54號', guide: '沿弥敦道继续往南走4分钟转入碧街54号（约16:00/16:30布甸包出炉）' },
-        { cardId: 'd1-8', short: '⑧ 嘉多娜→Apple', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '嘉多娜餅屋 香港油麻地碧街54號', to: 'Apple Canton Road 100 Canton Road Tsim Sha Tsui Hong Kong', guide: '走2分进「油麻地站 A1口」→ 荃湾线（红线·往中环）坐2站到「尖沙咀站 A1口」→ 走5分钟到广东道100号（旁有马吉拉/TWIST/ISA）' },
-        { cardId: 'd1-9', short: '⑨ Apple→金英', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: 'TWIST The Sun Arcade 28 Canton Road Tsim Sha Tsui Hong Kong', to: '金英化妝藥房 香港尖沙咀厚福街13號', guide: '广东道逛完TWIST/海港城，沿北京道/加拿分道走6–8分钟到厚福街13号金英（顺逛iSQUARE BRAND OFF/龙城）' },
-        { cardId: 'd1-10', short: '⑩ 金英→天星码头', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '金英化妝藥房 香港尖沙咀厚福街13號', to: '尖沙咀天星碼頭 香港', guide: '往南走8分钟到维港钟楼 & 天星码头，拍维港圣诞夜景与极光汇演' },
-        { cardId: 'd1-11', short: '⑪ 尖东→鸡煲皇', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '尖沙咀天星碼頭 香港', to: '雞煲皇 香港紅磡蕪湖街123號', guide: '进「尖东站」乘 屯马线（棕线·往乌溪沙）坐1站到「红磡站」（HK$5）→ 出站步行5–8分钟到芜湖街123号' },
-        { cardId: 'd1-11', short: '⑫ 鸡煲皇→回旅馆', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '雞煲皇 香港紅磡蕪湖街123號', to: '香港旺角彌敦道607號新興大廈', guide: '走6分钟到「黄埔站 B口」→ 观塘线（绿线·往调景岭）坐3站免换乘直达「旺角站 E1口」（HK$5.5）回旅馆，楼下2分钟逛家乐坊龙丰！' }
-      ]
-    },
-    d2: {
-      title: 'Day 2 谷歌实景图',
-      overviewStops: [
-        '港澳義順牛奶公司 香港佐敦庇利金街63號',
-        'LANDMARK Central Hong Kong',
-        '大館 Tai Kwun 10 Hollywood Road Central Hong Kong',
-        'Kin Kao 3 Tai Wong Street East Wan Chai Hong Kong',
-        'SOGO Causeway Bay 555 Hennessy Road Hong Kong',
-        'BRAND OFF 8 Kai Chiu Road Causeway Bay Hong Kong',
-        '維多利亞公園 香港銅鑼灣興發街1號',
-        '華姐清湯腩 香港天后電氣道13號'
-      ],
-      overviewGuide: 'Day 2 港岛精华全部 8 站总览：佐敦早餐 → 中环古迹 → 湾仔泰餐 → 叮叮车去铜锣湾 → 维园工展会 → 天后清汤腩。点上方分段切港铁/步行/叮叮车！',
-      legs: [
-        { cardId: 'd2-1', short: '① 旅馆→义顺早餐', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '香港旺角彌敦道607號新興大廈', to: '港澳義順牛奶公司 香港佐敦庇利金街63號', guide: '旺角站 E1口 乘 荃湾线（红线·往中环）坐2站到「佐敦站 C2口」（HK$5.5），走2分钟即到' },
-        { cardId: 'd2-2', short: '② 佐敦→中环置地', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '港澳義順牛奶公司 香港佐敦庇利金街63號', to: 'LANDMARK Central Hong Kong', guide: '佐敦站 乘 荃湾线（红线·往中环）坐3站直达「中环站 G口」（HK$12）进置地广场，天桥走5分钟连IFC' },
-        { cardId: 'd2-3', short: '③ 置地→大馆/石板街', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: 'LANDMARK Central Hong Kong', to: '大館 Tai Kwun 10 Hollywood Road Central Hong Kong', guide: '沿皇后大道中 → 石板街 → 半山扶梯走6分钟直达大馆（12米圣诞树 + 走3分看嘉咸街涂鸦墙）' },
-        { cardId: 'd2-4', short: '④ 大馆→湾仔Kin Kao', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '大館 Tai Kwun 10 Hollywood Road Central Hong Kong', to: 'Kin Kao 3 Tai Wong Street East Wan Chai Hong Kong', guide: '走回「中环站」乘 港岛线（蓝线·往柴湾）坐2站到「湾仔站 B2口」（HK$5），走4分钟到大王东街3号' },
-        { cardId: 'd2-5', short: '⑤ 湾仔→铜锣湾(叮叮车)', badge: '🚃 叮叮车', cls: 'mb-tram', mode: 'r', from: 'Kin Kao 3 Tai Wong Street East Wan Chai Hong Kong', to: 'SOGO Causeway Bay 555 Hennessy Road Hong Kong', guide: '走2分到庄士敦道「柯布连道」电车站乘东行叮叮车（HK$3.3，直冲二层前排！）坐4站到「波斯富街」下（SOGO旁，走2分到启超道BRAND OFF）' },
-        { cardId: 'd2-6', short: '⑥ 铜锣湾→维园工展会', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: 'SOGO Causeway Bay 555 Hennessy Road Hong Kong', to: '維多利亞公園 香港銅鑼灣興發街1號', guide: '沿记利佐治街/百德新街往东走6–8分钟到维多利亚公园糖街入口（19:00后免票入场！）' },
-        { cardId: 'd2-7', short: '⑦ 维园→华姐清汤腩', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '維多利亞公園 香港銅鑼灣興發街1號', to: '華姐清湯腩 香港天后電氣道13號', guide: '从维园兴发街/天后侧出口步行3分钟即到电气道13号华姐清汤腩（21点后免排）' },
-        { cardId: 'd2-7', short: '⑧ 华姐→回旺角旅馆', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '華姐清湯腩 香港天后電氣道13號', to: '香港旺角彌敦道607號新興大廈', guide: '走2分进「天后站」港岛线（蓝线·往坚尼地城）3站到「金钟站」→ 同站转 荃湾线（红线）4站到「旺角站 E1口」（约20分）' }
-      ]
-    },
-    d3: {
-      title: 'Day 3 谷歌实景图',
-      overviewStops: [
-        '金魚街 香港旺角通菜街北段',
-        '合益泰小食 香港深水埗桂林街121號',
-        '情迷相機 香港深水埗鴨寮街235A號',
-        '福華相機 香港深水埗福華街74號',
-        '東薈城名店倉 香港東涌達東路20號'
-      ],
-      overviewGuide: 'Day 3 不走回头路全部 5 站总览：金鱼街 → 深水埗美食+淘相机 → 港铁直奔东荟城 → 直通巴回深圳湾取车。点上方分段看每段走法！',
-      legs: [
-        { cardId: 'd3-1', short: '① 旅馆→金鱼街', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '香港旺角彌敦道607號新興大廈', to: '金魚街 香港旺角通菜街北段', guide: '退房后沿通菜街往北步行6分钟到金鱼街打卡拍照' },
-        { cardId: 'd3-2', short: '② 金鱼街→深水埗', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '金魚街 香港旺角通菜街北段', to: '合益泰小食 香港深水埗桂林街121號', guide: '走3分进「太子站」乘 荃湾线（红线·往荃湾）坐1站到「深水埗站 C2口」（HK$5），出站走1分到合益泰排外带' },
-        { cardId: 'd3-3', short: '③ 合益泰→情迷相机', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '合益泰小食 香港深水埗桂林街121號', to: '情迷相機 香港深水埗鴨寮街235A號', guide: '转弯沿鸭寮街步行3分钟即到235A号情迷相机' },
-        { cardId: 'd3-4', short: '④ 情迷→福华相机', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '情迷相機 香港深水埗鴨寮街235A號', to: '福華相機 香港深水埗福華街74號', guide: '穿过桂林街到福华街74号，步行仅2–3分钟' },
-        { cardId: 'd3-5', short: '⑤ 深水埗→东荟城', badge: '🚇 港铁', cls: 'mb-mtr', mode: 'r', from: '福華相機 香港深水埗福華街74號', to: '東薈城名店倉 香港東涌達東路20號', guide: '「深水埗站」荃湾线（红线）坐4站到「荔景站」→ 同月台转 东涌线（橙线）坐3站到「东涌站 C口」（约30分，B2/B3先存行李）' },
-        { cardId: 'd3-6', short: '⑥ 东荟城→深圳湾', badge: '🚌 口岸巴', cls: 'mb-bus', mode: 'r', from: '東薈城名店倉 香港東涌達東路20號', to: '深圳灣口岸', guide: '北面停车场/缆车站搭直通巴直回深圳湾（约45分，HK$50–60）；或东涌市中心搭龙运E33转城巴B3X' },
-        { cardId: 'd3-7', short: '⑦ 口岸→取车回家', badge: '🚶 步行', cls: 'mb-walk', mode: 'w', from: '深圳湾口岸 深圳市南山区', to: '深圳人才公园二期停车场 深圳市科苑南路3329号', guide: '过关后直接步行过马路5–10分钟回人才公园2期71号车位取车回广州' }
-      ]
-    }
-  };
-
-  var mapState = {
-    d1: { idx: -1, mode: 'w', loaded: false, expanded: false },
-    d2: { idx: -1, mode: 'w', loaded: false, expanded: false },
-    d3: { idx: -1, mode: 'w', loaded: false, expanded: false }
-  };
-
-  function buildEmbedOverview(stops) {
-    return 'https://www.google.com/maps?saddr=' + encodeURIComponent(stops[0]) +
-      '&daddr=' + stops.slice(1).map(encodeURIComponent).join('+to:') +
-      '&dirflg=w&hl=zh-CN&output=embed';
-  }
-
-  function buildEmbedLeg(from, to, mode) {
-    return 'https://www.google.com/maps?saddr=' + encodeURIComponent(from) +
-      '&daddr=' + encodeURIComponent(to) +
-      '&dirflg=' + encodeURIComponent(mode || 'w') +
-      '&hl=zh-CN&output=embed';
-  }
-
-  function buildAppLeg(from, to, mode) {
-    var tm = mode === 'w' ? 'walking' : (mode === 'd' ? 'driving' : 'transit');
-    return 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent(from) +
-      '&destination=' + encodeURIComponent(to) +
-      '&travelmode=' + tm;
-  }
-
-  function buildAppOverview(stops) {
-    var origin = encodeURIComponent(stops[0]);
-    var dest = encodeURIComponent(stops[stops.length - 1]);
-    var wps = stops.slice(1, -1).map(encodeURIComponent).join('%7C');
-    return 'https://www.google.com/maps/dir/?api=1&origin=' + origin + '&destination=' + dest + '&waypoints=' + wps + '&travelmode=walking';
-  }
-
-  function renderMapStudio(dayKey) {
-    var cfg = MAP_ROUTES[dayKey];
-    var box = document.getElementById('map-body-' + dayKey);
-    if (!cfg || !box) return;
-    var chips = '<button class="leg-chip" type="button" data-idx="-1" onclick="selectMapLeg(\'' + dayKey + '\', -1)">🗺️ 全天总览</button>';
-    for (var i = 0; i < cfg.legs.length; i++) {
-      chips += '<button class="leg-chip" type="button" data-idx="' + i + '" onclick="selectMapLeg(\'' + dayKey + '\', ' + i + ')">' + escapeHtml(cfg.legs[i].short) + '</button>';
-    }
-    box.innerHTML =
-      '<div class="map-hd">' +
-        '<div class="map-hd-title">🗺️ ' + escapeHtml(cfg.title) + '</div>' +
-        '<div class="map-tools">' +
-          '<button class="map-mini-btn" type="button" id="map-exp-' + dayKey + '" onclick="toggleMapExpand(\'' + dayKey + '\')">↕️ 放大</button>' +
-          '<a class="map-mini-btn primary" id="map-app-' + dayKey + '" target="_blank" rel="noopener" href="#">🧭 App打开</a>' +
-        '</div>' +
-      '</div>' +
-      '<div class="leg-strip" id="map-strip-' + dayKey + '">' + chips + '</div>' +
-      '<div class="leg-guide" id="map-guide-' + dayKey + '"></div>' +
-      '<div class="leg-ctrl">' +
-        '<button class="leg-nav-btn" type="button" id="map-prev-' + dayKey + '" onclick="stepMapLeg(\'' + dayKey + '\', -1)">◀ 上一段</button>' +
-        '<div class="mode-switch" id="map-modes-' + dayKey + '">' +
-          '<button class="mode-btn" type="button" data-mode="w" onclick="switchLegMode(\'' + dayKey + '\', \'w\')">🚶 步行</button>' +
-          '<button class="mode-btn" type="button" data-mode="r" onclick="switchLegMode(\'' + dayKey + '\', \'r\')">🚆 港铁公交</button>' +
-        '</div>' +
-        '<button class="leg-nav-btn" type="button" id="map-next-' + dayKey + '" onclick="stepMapLeg(\'' + dayKey + '\', 1)">下一段 ▶</button>' +
-      '</div>' +
-      '<div class="map-frame-wrap" id="map-wrap-' + dayKey + '">' +
-        '<div class="map-loading">正在加载谷歌实景地图（首次约需数秒）...</div>' +
-        '<iframe class="map-iframe" id="map-iframe-' + dayKey + '" title="' + escapeHtml(cfg.title) + '" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>' +
-      '</div>';
-  }
-
-  window.selectMapLeg = function(dayKey, idx, overrideMode) {
-    var cfg = MAP_ROUTES[dayKey];
-    var st = mapState[dayKey];
-    if (!cfg || !st) return;
-    if (idx < -1) idx = -1;
-    if (idx >= cfg.legs.length) idx = cfg.legs.length - 1;
-    st.idx = idx;
-    st.loaded = true;
-
-    var leg = idx === -1 ? null : cfg.legs[idx];
-    var useMode = leg ? (overrideMode || leg.mode || 'w') : 'w';
-    st.mode = useMode;
-
-    var strip = document.getElementById('map-strip-' + dayKey);
-    if (strip) {
-      var btns = strip.querySelectorAll('.leg-chip');
-      for (var i = 0; i < btns.length; i++) {
-        var bIdx = parseInt(btns[i].getAttribute('data-idx'), 10);
-        var active = (bIdx === idx);
-        btns[i].classList.toggle('active', active);
-        if (active && btns[i].scrollIntoView) {
-          btns[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-        }
-      }
-    }
-
-    var guideEl = document.getElementById('map-guide-' + dayKey);
-    if (guideEl) {
-      if (idx === -1) {
-        guideEl.innerHTML = '<span class="m-badge mb-all">🗺️ 全天总览</span>' + escapeHtml(cfg.overviewGuide);
-      } else {
-        guideEl.innerHTML = '<span class="m-badge ' + leg.cls + '">' + escapeHtml(leg.badge) + '</span>' + escapeHtml(leg.guide);
-      }
-    }
-
-    var modesEl = document.getElementById('map-modes-' + dayKey);
-    if (modesEl) {
-      modesEl.style.visibility = (idx === -1) ? 'hidden' : 'visible';
-      var mBtns = modesEl.querySelectorAll('.mode-btn');
-      for (var j = 0; j < mBtns.length; j++) {
-        var dm = mBtns[j].getAttribute('data-mode');
-        mBtns[j].classList.toggle('active', dm === useMode || (useMode === 'd' && dm === 'w'));
-      }
-    }
-
-    var prevBtn = document.getElementById('map-prev-' + dayKey);
-    var nextBtn = document.getElementById('map-next-' + dayKey);
-    if (prevBtn) prevBtn.disabled = (idx <= -1);
-    if (nextBtn) nextBtn.disabled = (idx >= cfg.legs.length - 1);
-
-    var appLink = document.getElementById('map-app-' + dayKey);
-    if (appLink) {
-      appLink.href = (idx === -1) ? buildAppOverview(cfg.overviewStops) : buildAppLeg(leg.from, leg.to, useMode);
-    }
-
-    var iframe = document.getElementById('map-iframe-' + dayKey);
-    if (iframe) {
-      var targetSrc = (idx === -1) ? buildEmbedOverview(cfg.overviewStops) : buildEmbedLeg(leg.from, leg.to, useMode);
-      if (iframe.getAttribute('src') !== targetSrc) {
-        iframe.setAttribute('src', targetSrc);
-      }
-    }
-  };
-
-  window.switchLegMode = function(dayKey, mode) {
-    var st = mapState[dayKey];
-    if (!st || st.idx < 0) return;
-    window.selectMapLeg(dayKey, st.idx, mode);
-  };
-
-  window.stepMapLeg = function(dayKey, delta) {
-    var st = mapState[dayKey];
-    if (!st) return;
-    window.selectMapLeg(dayKey, st.idx + delta);
-  };
-
-  window.toggleMapExpand = function(dayKey) {
-    var st = mapState[dayKey];
-    var wrap = document.getElementById('map-wrap-' + dayKey);
-    var btn = document.getElementById('map-exp-' + dayKey);
-    if (!st || !wrap || !btn) return;
-    st.expanded = !st.expanded;
-    wrap.classList.toggle('expanded', st.expanded);
-    btn.textContent = st.expanded ? '↕️ 收起' : '↕️ 放大';
-  };
-
-  window.focusCardOnMap = function(dayKey, cardId) {
-    var cfg = MAP_ROUTES[dayKey];
-    if (!cfg) return;
-    var found = -1;
-    for (var i = 0; i < cfg.legs.length; i++) {
-      if (cfg.legs[i].cardId === cardId) {
-        found = i;
-        break;
-      }
-    }
-    window.selectMapLeg(dayKey, found);
-    var studio = document.getElementById('map-studio-' + dayKey);
-    if (studio && studio.scrollIntoView) {
-      studio.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  function ensureMapLoaded(dayKey) {
-    var st = mapState[dayKey];
-    if (st && !st.loaded) {
-      window.selectMapLeg(dayKey, -1);
-    }
-  }
-
-  function renderAllMapStudios() {
-    renderMapStudio('d1');
-    renderMapStudio('d2');
-    renderMapStudio('d3');
-  }
-
-  // ===== 11. 初始化 =====
+  // ===== 10. 初始化 =====
   loadMeta();
   initWapInfo();
-  renderAllMapStudios();
+  if (window.HKNav && window.HKNav.initAll) window.HKNav.initAll();
   renderPreChecklist();
   renderDays();
   window.calcFromHkd();
